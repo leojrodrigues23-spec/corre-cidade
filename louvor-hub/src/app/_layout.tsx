@@ -6,7 +6,7 @@ import {
   Inter_800ExtraBold,
   useFonts,
 } from '@expo-google-fonts/inter';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -16,15 +16,26 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useSession } from '@/api';
+import { ErrorState } from '@/components/ui';
+import { startAuthListener, useAuth } from '@/store/auth';
 import { useTheme } from '@/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function RootNavigator() {
   const t = useTheme();
-  const session = useSession();
+  const qc = useQueryClient();
+  const auth = useAuth();
+  const signedIn = auth.status === 'signed_in';
+  const session = useSession(signedIn);
   const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold });
-  const ready = fontsLoaded && !session.isLoading;
+
+  // Ao trocar de usuário (login/logout), descarta os dados em cache
+  useEffect(() => startAuthListener(() => qc.clear()), [qc]);
+
+  const ready = fontsLoaded && auth.status !== 'loading' && (!signedIn || !session.isLoading);
+  const hasMinistry = signedIn && !!session.data;
+  const needsOnboarding = signedIn && session.isSuccess && !session.data;
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
@@ -36,20 +47,28 @@ function RootNavigator() {
   }, [t]);
 
   if (!ready) return <View style={{ flex: 1, backgroundColor: t.colors.background }} />;
+  if (signedIn && session.isError) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', backgroundColor: t.colors.background }}>
+        <ErrorState message={session.error.message} onRetry={() => session.refetch()} />
+      </View>
+    );
+  }
 
   return (
     <ThemeProvider value={navTheme}>
       <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.colors.background } }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="ensaio/[id]/index" />
-        <Stack.Screen name="ensaio/[id]/chat" />
-        <Stack.Screen name="ensaio/[id]/adicionar" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="ensaio/novo" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="musica/[id]/index" />
-        <Stack.Screen name="musica/[id]/editar" />
-        <Stack.Screen name="musica/nova" />
-        <Stack.Screen name="notificacoes" />
+        <Stack.Protected guard={hasMinistry}>
+          <Stack.Screen name="(app)" />
+        </Stack.Protected>
+        <Stack.Protected guard={needsOnboarding}>
+          <Stack.Screen name="boas-vindas" />
+        </Stack.Protected>
+        <Stack.Protected guard={auth.status === 'signed_out'}>
+          <Stack.Screen name="(auth)" />
+        </Stack.Protected>
+        <Stack.Screen name="auth/callback" />
       </Stack>
     </ThemeProvider>
   );

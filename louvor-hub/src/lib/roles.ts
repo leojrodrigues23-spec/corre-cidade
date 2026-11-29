@@ -2,7 +2,7 @@ import { Drum, Guitar, Mic, MicVocal, Piano, type LucideIcon } from 'lucide-reac
 
 import type { MemberRole, PresenceStatus, RoleKey } from '@/types/models';
 
-export const ROLE_ORDER: RoleKey[] = ['vocal_principal', 'back_vocal', 'guitarra', 'violao', 'baixo', 'teclado', 'bateria'];
+export { ROLE_ORDER } from './roleOrder';
 
 export const ROLE_META: Record<RoleKey, { label: string; icon: LucideIcon; instrument: string }> = {
   vocal_principal: { label: 'Vocal Principal', icon: Mic, instrument: 'Vocal' },

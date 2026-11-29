@@ -19,7 +19,14 @@ export default function SettingsScreen() {
   const signOut = () =>
     Alert.alert('Sair da conta', 'Você precisará entrar novamente para ver os ensaios.', [
       { text: 'Cancelar', style: 'cancel' },
-      { text: 'Sair', style: 'destructive', onPress: () => api.signOut() },
+      {
+        text: 'Sair',
+        style: 'destructive',
+        onPress: () =>
+          api.kind === 'mock'
+            ? Alert.alert('Modo demonstração', 'Configure o Supabase no arquivo .env para usar contas de verdade.')
+            : api.signOut().catch((e: Error) => Alert.alert('Não foi possível sair', e.message)),
+      },
     ]);
 
   return (

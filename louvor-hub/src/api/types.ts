@@ -63,6 +63,8 @@ export interface Backend {
   setMemberRole(ministryId: string, profileId: string, role: MemberRole): Promise<void>;
   /** Entra num ministério pelo código de convite. */
   joinMinistry(code: string): Promise<Ministry>;
+  /** Cria um ministério; quem cria vira administrador. */
+  createMinistry(church: string, shortName: string): Promise<Ministry>;
   signOut(): Promise<void>;
 
   listRehearsals(ministryId: string): Promise<RehearsalSummary[]>;

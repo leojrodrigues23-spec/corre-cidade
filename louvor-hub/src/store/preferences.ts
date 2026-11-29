@@ -12,6 +12,9 @@ type PreferencesState = {
   rehearsalNotifications: boolean;
   /** Antecedência do lembrete, em minutos. */
   reminderMinutes: number;
+  /** Ministério ativo (usuário em vários ministérios). */
+  activeMinistryId: string | null;
+  setActiveMinistry: (id: string | null) => void;
   setTheme: (theme: ThemePreference) => void;
   setChordNotation: (n: ChordNotation) => void;
   setChordFontScale: (scale: number) => void;
@@ -30,6 +33,8 @@ export const usePreferences = create<PreferencesState>()(
       chordFontScale: 1,
       rehearsalNotifications: true,
       reminderMinutes: 24 * 60,
+      activeMinistryId: null,
+      setActiveMinistry: (activeMinistryId) => set({ activeMinistryId }),
       setTheme: (theme) => set({ theme }),
       setChordNotation: (chordNotation) => set({ chordNotation }),
       setChordFontScale: (scale) =>

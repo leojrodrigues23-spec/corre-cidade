@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { MemberRole, PresenceStatus, RehearsalSong, RoleKey } from '@/types/models';
+import type { MemberRole, Message, PresenceStatus, RehearsalSong, RoleKey } from '@/types/models';
 
 import { api } from './client';
 import type { NewMessage, NewRehearsal, SetlistItem, SongInput } from './types';
@@ -18,7 +18,8 @@ export const qk = {
 };
 
 // ---------------------------------------------------------------- sessão
-export const useSession = () => useQuery({ queryKey: qk.session, queryFn: () => api.getSession(), staleTime: Infinity });
+export const useSession = (enabled = true) =>
+  useQuery({ queryKey: qk.session, queryFn: () => api.getSession(), staleTime: Infinity, enabled });
 
 /** Sessão garantida (as telas internas só renderizam após o login). */
 export function useMe() {
@@ -179,5 +180,11 @@ export function useUnreadCount() {
 }
 
 export function useSendMessage(rehearsalId: string) {
-  return useMutation({ mutationFn: (v: Omit<NewMessage, 'rehearsalId'>) => api.sendMessage({ ...v, rehearsalId }) });
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: Omit<NewMessage, 'rehearsalId'>) => api.sendMessage({ ...v, rehearsalId }),
+    // mostra a mensagem enviada mesmo antes (ou sem) o evento do Realtime
+    onSuccess: (msg) =>
+      qc.setQueryData<Message[]>(qk.messages(rehearsalId), (prev = []) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg])),
+  });
 }

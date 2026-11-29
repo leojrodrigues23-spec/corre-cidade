@@ -84,6 +84,14 @@ export const mockBackend: Backend = {
     return clone(ministry);
   },
 
+  async createMinistry(church, shortName) {
+    await wait(400);
+    const ministry = { id: uid('min'), name: 'Ministério de Louvor', church, shortName, inviteCode: `${shortName.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)}-${Math.random().toString(36).slice(2, 5).toUpperCase()}` };
+    db.ministries.push(ministry);
+    db.members.push({ ministryId: ministry.id, profileId: mock.ME_ID, role: 'admin', instruments: [] });
+    return clone(ministry);
+  },
+
   async signOut() {
     await wait(100);
   },

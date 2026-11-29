@@ -10,7 +10,7 @@ import { qk, useMessages } from './hooks';
 export function useChat(rehearsalId: string, myId: string) {
   const qc = useQueryClient();
   const messages = useMessages(rehearsalId);
-  const [online, setOnline] = useState<string[]>([]);
+  const [online, setOnline] = useState<string[]>([myId]);
   const [typing, setTyping] = useState<string[]>([]);
   const typingTimeouts = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
@@ -35,7 +35,7 @@ export function useChat(rehearsalId: string, myId: string) {
         setTyping((ids) => (e.typing ? Array.from(new Set([...ids, e.profileId])) : ids.filter((id) => id !== e.profileId)));
         if (e.typing) timeouts.set(e.profileId, setTimeout(() => setTyping((ids) => ids.filter((id) => id !== e.profileId)), 6000));
       } else if (e.type === 'presence') {
-        setOnline(e.online);
+        setOnline(e.online.includes(myId) ? e.online : [myId, ...e.online]);
       }
     });
     return () => {
