@@ -21,6 +21,7 @@ import {
 } from '@/components/ui';
 import { greeting } from '@/lib/format';
 import { canManage } from '@/lib/roles';
+import { useNow } from '@/lib/useNow';
 import { useTheme, type AccentName } from '@/theme';
 
 function Shortcut({ icon, label, accent, onPress }: { icon: LucideIcon; label: string; accent: AccentName; onPress: () => void }) {
@@ -53,7 +54,8 @@ export default function HomeScreen() {
   const me = useMe();
   const rehearsals = useRehearsals(me.ministry.id);
 
-  const upcoming = (rehearsals.data ?? []).filter((r) => new Date(r.endsAt).getTime() >= Date.now());
+  const now = useNow();
+  const upcoming = (rehearsals.data ?? []).filter((r) => new Date(r.endsAt).getTime() >= now);
   const next = upcoming[0];
   const rest = upcoming.slice(1, 4);
   const mine = upcoming.find((r) => r.myStatus && r.myStatus !== 'declined') ?? next;

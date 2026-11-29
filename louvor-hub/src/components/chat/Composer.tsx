@@ -9,12 +9,12 @@ import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
 import { Camera, Image as ImageIcon, Mic, Plus, Send } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Platform, Pressable, TextInput, View } from 'react-native';
+import { Alert, Animated, Platform, Pressable, TextInput, useAnimatedValue, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ListGroup, ListRow, Sheet, Text } from '@/components/ui';
 import { formatDuration } from '@/lib/format';
-import { useTheme } from '@/theme';
+import { useTheme, webInputReset } from '@/theme';
 
 import { dbToLevel, resampleWaveform } from './Waveform';
 
@@ -39,7 +39,7 @@ export function Composer({ onSend, onTyping, disabled }: Props) {
   const recState = useAudioRecorderState(recorder, 100);
   const levels = useRef<number[]>([]);
   const [recording, setRecording] = useState(false);
-  const pulse = useRef(new Animated.Value(1)).current;
+  const pulse = useAnimatedValue(1);
 
   useEffect(() => {
     if (recording && recState.isRecording) levels.current.push(dbToLevel(recState.metering));
@@ -164,7 +164,7 @@ export function Composer({ onSend, onTyping, disabled }: Props) {
               multiline
               editable={!disabled}
               accessibilityLabel="Mensagem"
-              style={{ flex: 1, fontFamily: t.fonts.regular, fontSize: 15, color: t.colors.text, paddingVertical: Platform.OS === 'ios' ? 12 : 8, maxHeight: 110 }}
+              style={[{ flex: 1, fontFamily: t.fonts.regular, fontSize: 15, color: t.colors.text, paddingVertical: Platform.OS === 'ios' ? 12 : 8, maxHeight: 110 }, webInputReset]}
             />
             <Pressable onPress={() => pickImage('camera')} hitSlop={6} accessibilityRole="button" accessibilityLabel="Tirar foto" style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}>
               <Camera size={20} color={t.colors.textSecondary} strokeWidth={1.8} />

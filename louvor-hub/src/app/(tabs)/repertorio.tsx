@@ -11,6 +11,7 @@ import { Chip, EmptyState, ErrorState, FAB, IconButton, ListGroup, ListRow, Sect
 import { plural } from '@/lib/format';
 import { canManage } from '@/lib/roles';
 import { filterSongs, type SongSort } from '@/lib/songs';
+import { useNow } from '@/lib/useNow';
 import { useTheme } from '@/theme';
 
 const CATEGORIES = ['Todas', 'Adoração', 'Celebração', 'Natal', 'Ministração', 'Ceia'];
@@ -26,9 +27,10 @@ export default function RepertoireScreen() {
   const [sort, setSort] = useState<SongSort>('az');
   const [sortOpen, setSortOpen] = useState(false);
 
-  const all = songs.data ?? [];
+  const now = useNow();
+  const all = useMemo(() => songs.data ?? [], [songs.data]);
   const list = useMemo(() => filterSongs(all, query, category === 'Todas' ? null : category, sort), [all, query, category, sort]);
-  const updated = all.filter((s) => Date.now() - new Date(s.updatedAt).getTime() < 30 * 86_400_000).length;
+  const updated = all.filter((s) => now - new Date(s.updatedAt).getTime() < 30 * 86_400_000).length;
 
   const header = (
     <View style={{ paddingTop: insets.top + 8 }}>

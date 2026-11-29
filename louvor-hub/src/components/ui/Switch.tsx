@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { Animated, Pressable } from 'react-native';
+import { useEffect } from 'react';
+import { Animated, Pressable, useAnimatedValue } from 'react-native';
 
 import { useTheme } from '@/theme';
 
@@ -8,7 +8,7 @@ type Props = { value: boolean; onValueChange: (v: boolean) => void; accessibilit
 /** Switch roxo no estilo do protótipo (48×28). */
 export function Switch({ value, onValueChange, accessibilityLabel, disabled }: Props) {
   const t = useTheme();
-  const anim = useRef(new Animated.Value(value ? 1 : 0)).current;
+  const anim = useAnimatedValue(value ? 1 : 0);
   useEffect(() => {
     Animated.timing(anim, { toValue: value ? 1 : 0, duration: 160, useNativeDriver: false }).start();
   }, [value, anim]);

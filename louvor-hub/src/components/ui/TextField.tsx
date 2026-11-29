@@ -1,6 +1,6 @@
 import { TextInput, View, type TextInputProps } from 'react-native';
 
-import { useTheme } from '@/theme';
+import { useTheme, webInputReset } from '@/theme';
 
 import { Text } from './Text';
 
@@ -35,6 +35,7 @@ export function TextField({ label, hint, error, mono, style, multiline, ...rest 
             textAlignVertical: multiline ? 'top' : 'center',
           },
           mono && { fontFamily: 'monospace' },
+          webInputReset,
           style,
         ]}
       />

@@ -249,6 +249,9 @@ export const typography = {
 
 export type TypographyVariant = keyof typeof typography;
 
+/** Remove o contorno de foco padrão do navegador nos TextInputs (só web). */
+export const webInputReset = (Platform.OS === 'web' ? { outlineStyle: 'none' } : {}) as TextStyle;
+
 // ---------------------------------------------------------------------------
 // Tema completo
 // ---------------------------------------------------------------------------

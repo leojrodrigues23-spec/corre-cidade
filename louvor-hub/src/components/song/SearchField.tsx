@@ -1,7 +1,7 @@
 import { Mic, Search, X } from 'lucide-react-native';
 import { Pressable, TextInput, View } from 'react-native';
 
-import { useTheme } from '@/theme';
+import { useTheme, webInputReset } from '@/theme';
 
 type Props = { value: string; onChangeText: (v: string) => void; placeholder: string; autoFocus?: boolean };
 
@@ -31,7 +31,7 @@ export function SearchField({ value, onChangeText, placeholder, autoFocus }: Pro
         autoCorrect={false}
         returnKeyType="search"
         accessibilityLabel={placeholder}
-        style={{ flex: 1, height: '100%', fontFamily: t.fonts.regular, fontSize: 15, color: t.colors.text }}
+        style={[{ flex: 1, height: '100%', fontFamily: t.fonts.regular, fontSize: 15, color: t.colors.text }, webInputReset]}
       />
       {value ? (
         <Pressable onPress={() => onChangeText('')} hitSlop={12} accessibilityRole="button" accessibilityLabel="Limpar busca">

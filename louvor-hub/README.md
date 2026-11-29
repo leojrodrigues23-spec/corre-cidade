@@ -1,56 +1,106 @@
-# Welcome to your Expo app 👋
+# Louvor Hub
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+App mobile para equipes de louvor: ensaios, escala, repertório, cifras com transposição e chat em tempo real.
 
-## Get started
+Feito com **Expo SDK 58 + React Native + TypeScript + Expo Router**, **TanStack Query**, **Zustand** e **Supabase**.
+Interface 100% em português do Brasil, fonte Inter e ícones lucide.
 
-1. Install dependencies
+> Status: **etapa 2 de 4** — todas as telas prontas com dados de exemplo (mock).
+> A conexão com o Supabase (etapa 3) e notificações/estados finais (etapa 4) vêm em seguida.
 
-   ```bash
-   npm install
-   ```
+## Como rodar
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Pré-requisitos: Node 20+ e o app **Expo Go** no celular (iOS ou Android).
 
 ```bash
-npm run reset-project
+cd louvor-hub
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+- **No celular:** abra o Expo Go e leia o QR code que aparece no terminal (o celular e o computador precisam estar na mesma rede Wi-Fi; se não estiverem, use `npx expo start --tunnel`).
+- **No navegador:** pressione `w` no terminal (ou `npm run web`).
 
-### Other setup steps
+Sem configurar nada, o app usa os **dados de exemplo** do protótipo (IB Nova Vida, Marcos Silva como líder, setlist e escala do Culto de Domingo). As datas dos ensaios são geradas a partir de hoje, então sempre há ensaios futuros.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+### Scripts
 
-## Learn more
+| Comando | O que faz |
+| --- | --- |
+| `npm start` | inicia o Expo |
+| `npm test` | testes unitários (Jest): transposição, parser ChordPro, busca |
+| `npm run typecheck` | checagem de tipos TypeScript |
+| `npm run lint` | ESLint (`EXPO_OFFLINE=1 npm run lint` se estiver sem internet) |
 
-To learn more about developing your project with Expo, look at the following resources:
+## Variáveis de ambiente
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+Copie `.env.example` para `.env`:
 
-## Join the community
+```bash
+cp .env.example .env
+```
 
-Join our community of developers creating universal apps.
+| Variável | Para quê |
+| --- | --- |
+| `EXPO_PUBLIC_SUPABASE_URL` | URL do projeto Supabase |
+| `EXPO_PUBLIC_SUPABASE_ANON_KEY` | chave pública (anon) do projeto |
+| `EXPO_PUBLIC_USE_MOCK` | `1` força os dados de exemplo |
+| `EXPO_PUBLIC_EAS_PROJECT_ID` | ID do projeto EAS, usado pelas notificações push |
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Nunca coloque a `service_role` key no app — só a chave `anon`.
+
+## Estrutura
+
+```
+louvor-hub/
+├── src/
+│   ├── app/                    # rotas (Expo Router)
+│   │   ├── (tabs)/             # Início, Agenda, Repertório, Chat, Perfil
+│   │   ├── ensaio/[id]/        # detalhe (Músicas | Escala), chat, adicionar música
+│   │   ├── ensaio/novo.tsx     # criar ensaio (líder/admin)
+│   │   ├── musica/[id]/        # cifra e editor ChordPro
+│   │   ├── musica/nova.tsx
+│   │   ├── configuracoes/      # editar perfil, funções, igreja, convidar, permissões
+│   │   └── notificacoes.tsx
+│   ├── theme/theme.ts          # design tokens: cores (claro/escuro), espaços, raios, sombras, tipografia
+│   ├── components/ui/          # Card, KeyBadge, StatusChip, Avatar, SectionHeader, FAB, ListRow,
+│   │                           # SegmentedTabs, Sheet, Skeleton, EmptyState, Switch, TextField…
+│   ├── components/{rehearsal,song,chat,navigation,brand}/
+│   ├── api/                    # interface Backend + hooks TanStack Query (mock hoje, Supabase na etapa 3)
+│   ├── lib/chords/             # transpose(), parser ChordPro, notação Dó Ré Mi (+ testes)
+│   ├── store/preferences.ts    # Zustand: tema, notação, tamanho da fonte da cifra, lembretes
+│   ├── data/mock.ts            # dados de exemplo iguais aos das telas
+│   └── types/models.ts
+├── referencias/                # telas do protótipo (01 a 07)
+└── assets/
+```
+
+## Cifras
+
+As cifras ficam em **ChordPro**: o acorde vai entre colchetes logo antes da sílaba.
+
+```
+{start_of_verse: Verso 1}
+[G]Tua graça [D/F#]me encon[Em]trou
+{end_of_verse}
+```
+
+- O renderizador desenha cada acorde **exatamente sobre a sílaba** e só quebra a linha entre palavras.
+- `transpose(acorde, semitons, tomDestino)` é uma função pura que trata baixo (D/F#), sustenido/bemol, menor, 7, maj7, sus, add, dim, aug e extensões. Escolhe ♯ ou ♭ conforme o tom de destino (F, Bb, Eb… usam bemol; G, D, A, E… usam sustenido).
+- O tom transposto pode ser salvo **no ensaio** (`rehearsal_songs.key`) sem alterar a cifra original.
+- "Abrir no Cifra Club" só abre a busca `https://www.cifraclub.com.br/?q=título artista` no navegador. O app não importa nem copia conteúdo de lá.
+
+## Papéis
+
+| Papel | Pode |
+| --- | --- |
+| Membro | confirmar/recusar presença, ver cifras, usar o chat |
+| Líder | tudo do membro + criar ensaios, montar setlist e escala, editar cifras |
+| Admin | tudo do líder + alterar permissões de outros líderes |
+
+Um usuário pode participar de vários ministérios. Novos membros entram com o **código de convite** do ministério.
+
+## Limitações conhecidas (Expo Go)
+
+- **Push remoto** não funciona no Expo Go (Android) desde o SDK 53: para testar notificações push é preciso um *development build* (`npx expo run:android` / `eas build --profile development`). Lembretes locais funcionam no Expo Go.
+- No modo mock, áudios de exemplo simulam a reprodução (não há arquivo). Áudios gravados no app tocam de verdade.

@@ -8,6 +8,7 @@ import { RehearsalListItem } from '@/components/rehearsal/RehearsalListItem';
 import { EmptyState, ErrorState, IconButton, Screen, SectionHeader, SegmentedTabs, SkeletonList, Text } from '@/components/ui';
 import { formatMonthYear, plural } from '@/lib/format';
 import { canManage } from '@/lib/roles';
+import { useNow } from '@/lib/useNow';
 import { useTheme } from '@/theme';
 
 function groupByMonth(list: RehearsalSummary[]) {
@@ -25,17 +26,17 @@ export default function AgendaScreen() {
   const t = useTheme();
   const me = useMe();
   const rehearsals = useRehearsals(me.ministry.id);
+  const now = useNow();
   const [tab, setTab] = useState<'next' | 'past'>('next');
   const leader = canManage(me.role);
 
   const { upcoming, past } = useMemo(() => {
     const all = rehearsals.data ?? [];
-    const now = Date.now();
     return {
       upcoming: all.filter((r) => new Date(r.endsAt).getTime() >= now),
       past: all.filter((r) => new Date(r.endsAt).getTime() < now).reverse(),
     };
-  }, [rehearsals.data]);
+  }, [rehearsals.data, now]);
   const list = tab === 'next' ? upcoming : past;
   const pending = upcoming.filter((r) => r.myStatus === 'pending').length;
 

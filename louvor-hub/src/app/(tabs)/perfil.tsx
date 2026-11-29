@@ -9,10 +9,8 @@ import { Avatar, HeroCard, IconButton, ListGroup, ListRow, Screen, SectionHeader
 import { REMINDER_OPTIONS, reminderLabel } from '@/lib/reminders';
 import { canManage } from '@/lib/roles';
 import { usePreferences } from '@/store/preferences';
-import { useTheme } from '@/theme';
 
 export default function SettingsScreen() {
-  const t = useTheme();
   const me = useMe();
   const prefs = usePreferences();
   const [sheet, setSheet] = useState<'reminder' | 'notation' | 'about' | null>(null);

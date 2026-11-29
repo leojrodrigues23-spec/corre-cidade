@@ -1,6 +1,6 @@
 import { usePreferences } from '@/store/preferences';
 
-import { buildTheme, darkTheme, lightTheme, type Theme } from './theme';
+import { darkTheme, lightTheme, type Theme } from './theme';
 
 export * from './theme';
 
@@ -10,4 +10,3 @@ export function useTheme(): Theme {
   return scheme === 'dark' ? darkTheme : lightTheme;
 }
 
-export { buildTheme };

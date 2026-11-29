@@ -183,7 +183,7 @@ function RosterTab({ rehearsalId, isLeader }: { rehearsalId: string; isLeader: b
   const [editOpen, setEditOpen] = useState(false);
   const [statusSheet, setStatusSheet] = useState<RosterItem | null>(null);
 
-  const items = roster.data ?? [];
+  const items = useMemo(() => roster.data ?? [], [roster.data]);
   const stats = useMemo(() => {
     const filled = items.filter((i) => i.member);
     return {

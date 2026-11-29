@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { api, qk, useMe, useMembers, useRehearsals } from '@/api';
 import { Card, EmptyState, ErrorState, Screen, SkeletonList, Text } from '@/components/ui';
 import { formatChatDay, formatShortDate, formatTime } from '@/lib/format';
+import { useNow } from '@/lib/useNow';
 import type { Message } from '@/types/models';
 import { useTheme } from '@/theme';
 
@@ -21,7 +22,8 @@ export default function ChatListScreen() {
   const me = useMe();
   const rehearsals = useRehearsals(me.ministry.id);
   const members = useMembers(me.ministry.id);
-  const list = (rehearsals.data ?? []).filter((r) => new Date(r.endsAt).getTime() >= Date.now() - 7 * 86_400_000);
+  const now = useNow();
+  const list = (rehearsals.data ?? []).filter((r) => new Date(r.endsAt).getTime() >= now - 7 * 86_400_000);
   const chats = useQueries({ queries: list.map((r) => ({ queryKey: qk.messages(r.id), queryFn: () => api.listMessages(r.id) })) });
   const nameOf = (id: string) => (id === me.profile.id ? 'Você' : (members.data?.find((m) => m.profileId === id)?.profile.displayName ?? 'Alguém'));
 

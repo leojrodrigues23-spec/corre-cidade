@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { CalendarPlus, X } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -18,7 +18,7 @@ export default function NewRehearsalScreen() {
   const insets = useSafeAreaInsets();
   const me = useMe();
   const create = useCreateRehearsal(me.ministry.id);
-  const days = useMemo(() => Array.from({ length: 28 }, (_, i) => new Date(Date.now() + i * 86_400_000)), []);
+  const [days] = useState(() => Array.from({ length: 28 }, (_, i) => new Date(Date.now() + i * 86_400_000)));
   const [service, setService] = useState(SERVICE_TYPES[0]);
   const [custom, setCustom] = useState('');
   const [day, setDay] = useState(days[1]);

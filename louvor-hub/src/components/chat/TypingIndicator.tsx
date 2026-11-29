@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, View } from 'react-native';
 
 import { Text } from '@/components/ui';
@@ -7,7 +7,7 @@ import { useTheme } from '@/theme';
 /** "Ana Beatriz está digitando…" com três pontinhos animados. */
 export function TypingIndicator({ names }: { names: string[] }) {
   const t = useTheme();
-  const dots = useRef([0, 1, 2].map(() => new Animated.Value(0.3))).current;
+  const [dots] = useState(() => [0, 1, 2].map(() => new Animated.Value(0.3)));
   useEffect(() => {
     const anims = dots.map((d, i) =>
       Animated.loop(

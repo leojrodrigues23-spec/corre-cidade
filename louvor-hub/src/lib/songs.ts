@@ -12,6 +12,8 @@ export function filterSongs(songs: Song[], query: string, category: string | nul
     if (category && s.category !== category) return false;
     if (!q) return true;
     if (asKey && normalizeKey(s.key) === asKey) return true;
+    // uma letra só ("G") busca apenas pelo tom
+    if (asKey && q.length === 1) return false;
     return normalizeSearch(s.title).includes(q) || normalizeSearch(s.artist).includes(q);
   });
   const cmp: Record<SongSort, (a: Song, b: Song) => number> = {
