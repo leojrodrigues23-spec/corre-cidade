@@ -107,7 +107,7 @@ const light = {
   shadow: '#0F172A',
 };
 
-export type ColorTokens = typeof light;
+export type ColorTokens = Record<keyof typeof light, string>;
 
 const dark: ColorTokens = {
   background: '#0B1020',

@@ -1,0 +1,146 @@
+import Constants from 'expo-constants';
+import { router } from 'expo-router';
+import { Bell, Church, Clock, Guitar, LogOut, Moon, Music, Pencil, Settings, ShieldCheck, User, UserPlus } from 'lucide-react-native';
+import { useState } from 'react';
+import { Alert, View } from 'react-native';
+
+import { api, useMe } from '@/api';
+import { Avatar, HeroCard, IconButton, ListGroup, ListRow, Screen, SectionHeader, Sheet, Switch, Text } from '@/components/ui';
+import { REMINDER_OPTIONS, reminderLabel } from '@/lib/reminders';
+import { canManage } from '@/lib/roles';
+import { usePreferences } from '@/store/preferences';
+import { useTheme } from '@/theme';
+
+export default function SettingsScreen() {
+  const t = useTheme();
+  const me = useMe();
+  const prefs = usePreferences();
+  const [sheet, setSheet] = useState<'reminder' | 'notation' | 'about' | null>(null);
+  const leader = canManage(me.role);
+
+  const signOut = () =>
+    Alert.alert('Sair da conta', 'Você precisará entrar novamente para ver os ensaios.', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Sair', style: 'destructive', onPress: () => api.signOut() },
+    ]);
+
+  return (
+    <Screen bottomInset={32}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+        <Text variant="display" accessibilityRole="header">
+          Configurações
+        </Text>
+        <IconButton icon={Settings} accessibilityLabel="Sobre o app" onPress={() => setSheet('about')} />
+      </View>
+
+      <HeroCard>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <Avatar profile={me.profile} size={56} ring="rgba(255,255,255,0.25)" />
+          <View style={{ flex: 1 }}>
+            <Text variant="h3" color="#FFFFFF" numberOfLines={1}>
+              {me.profile.fullName}
+            </Text>
+            <Text variant="subtitle" color="rgba(255,255,255,0.75)" numberOfLines={1}>
+              {me.profile.title ?? 'Membro'} · {me.ministry.church}
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
+              {me.instruments.map((i) => (
+                <View key={i} style={{ backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 8, paddingHorizontal: 9, paddingVertical: 3 }}>
+                  <Text variant="caption" weight="semibold" color="#FFFFFF">
+                    {i}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </View>
+          <IconButton icon={Pencil} variant="glass" accessibilityLabel="Editar perfil" onPress={() => router.push('/configuracoes/editar-perfil')} />
+        </View>
+      </HeroCard>
+
+      <SectionHeader variant="overline" title="Conta" style={{ marginTop: 20, marginBottom: 8, marginLeft: 4 }} />
+      <ListGroup>
+        <ListRow icon={User} title="Editar perfil" onPress={() => router.push('/configuracoes/editar-perfil')} />
+        <ListRow icon={Guitar} accent="blue" title="Minhas funções e instrumentos" value={String(me.instruments.length)} onPress={() => router.push('/configuracoes/funcoes')} />
+        <ListRow icon={Church} accent="cyan" title="Igreja e ministério" value={me.ministry.shortName} onPress={() => router.push('/configuracoes/igreja')} />
+      </ListGroup>
+
+      <SectionHeader variant="overline" title="Preferências" style={{ marginTop: 20, marginBottom: 8, marginLeft: 4 }} />
+      <ListGroup>
+        <ListRow
+          icon={Bell}
+          accent="pink"
+          title="Notificações de ensaio"
+          right={<Switch value={prefs.rehearsalNotifications} onValueChange={prefs.setRehearsalNotifications} accessibilityLabel="Notificações de ensaio" />}
+        />
+        <ListRow icon={Clock} accent="amber" title="Lembrete antes do ensaio" value={reminderLabel(prefs.reminderMinutes)} onPress={() => setSheet('reminder')} />
+        <ListRow icon={Music} accent="green" title="Notação dos acordes" value={prefs.chordNotation === 'letters' ? 'C D E' : 'Dó Ré Mi'} onPress={() => setSheet('notation')} />
+        <ListRow
+          icon={Moon}
+          accent="slate"
+          title="Tema escuro"
+          right={<Switch value={prefs.theme === 'dark'} onValueChange={(v) => prefs.setTheme(v ? 'dark' : 'light')} accessibilityLabel="Tema escuro" />}
+        />
+      </ListGroup>
+
+      <SectionHeader variant="overline" title="Ministério" style={{ marginTop: 20, marginBottom: 8, marginLeft: 4 }} />
+      <ListGroup>
+        <ListRow icon={UserPlus} title="Convidar membros" onPress={() => router.push('/configuracoes/convidar')} />
+        <ListRow icon={ShieldCheck} accent="blue" title="Permissões da equipe" value={leader ? undefined : 'Somente líderes'} onPress={() => router.push('/configuracoes/permissoes')} />
+      </ListGroup>
+
+      <View style={{ marginTop: 20 }}>
+        <ListGroup>
+          <ListRow icon={LogOut} title="Sair da conta" destructive onPress={signOut} chevron={false} />
+        </ListGroup>
+      </View>
+
+      <Sheet visible={sheet === 'reminder'} onClose={() => setSheet(null)} title="Lembrete antes do ensaio">
+        <ListGroup>
+          {REMINDER_OPTIONS.map((o) => (
+            <ListRow
+              key={o.minutes}
+              title={o.label}
+              value={prefs.reminderMinutes === o.minutes ? '✓' : undefined}
+              onPress={() => {
+                prefs.setReminderMinutes(o.minutes);
+                setSheet(null);
+              }}
+            />
+          ))}
+        </ListGroup>
+      </Sheet>
+
+      <Sheet visible={sheet === 'notation'} onClose={() => setSheet(null)} title="Notação dos acordes">
+        <ListGroup>
+          <ListRow
+            title="C D E F G A B"
+            subtitle="Cifra americana (padrão)"
+            value={prefs.chordNotation === 'letters' ? '✓' : undefined}
+            onPress={() => {
+              prefs.setChordNotation('letters');
+              setSheet(null);
+            }}
+          />
+          <ListRow
+            title="Dó Ré Mi Fá Sol Lá Si"
+            subtitle="Notação latina"
+            value={prefs.chordNotation === 'solfege' ? '✓' : undefined}
+            onPress={() => {
+              prefs.setChordNotation('solfege');
+              setSheet(null);
+            }}
+          />
+        </ListGroup>
+      </Sheet>
+
+      <Sheet visible={sheet === 'about'} onClose={() => setSheet(null)} title="Louvor Hub">
+        <Text variant="body" color="textSecondary">
+          Versão {Constants.expoConfig?.version ?? '1.0.0'} · {api.kind === 'mock' ? 'dados de exemplo' : 'conectado ao Supabase'}
+        </Text>
+        <Text variant="subtitle" color="textMuted" style={{ marginTop: 8, marginBottom: 8 }}>
+          Ensaios, escala, repertório, cifras e chat para equipes de louvor.
+        </Text>
+      </Sheet>
+    </Screen>
+  );
+}
