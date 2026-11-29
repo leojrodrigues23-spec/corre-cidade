@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { Animated, useAnimatedValue, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useTheme } from '@/theme';
 
@@ -7,7 +7,7 @@ type Props = { width?: DimensionValue; height?: number; radius?: number; style?:
 
 export function Skeleton({ width = '100%', height = 14, radius = 8, style }: Props) {
   const t = useTheme();
-  const v = useAnimatedValue(0.5);
+  const v = useState(() => new Animated.Value(0.5))[0];
   useEffect(() => {
     const loop = Animated.loop(
       Animated.sequence([

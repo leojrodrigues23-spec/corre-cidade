@@ -9,7 +9,7 @@ import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
 import { Camera, Image as ImageIcon, Mic, Plus, Send } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Platform, Pressable, TextInput, useAnimatedValue, View } from 'react-native';
+import { Alert, Animated, Platform, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ListGroup, ListRow, Sheet, Text } from '@/components/ui';
@@ -39,7 +39,7 @@ export function Composer({ onSend, onTyping, disabled }: Props) {
   const recState = useAudioRecorderState(recorder, 100);
   const levels = useRef<number[]>([]);
   const [recording, setRecording] = useState(false);
-  const pulse = useAnimatedValue(1);
+  const pulse = useState(() => new Animated.Value(1))[0];
 
   useEffect(() => {
     if (recording && recState.isRecording) levels.current.push(dbToLevel(recState.metering));
