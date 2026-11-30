@@ -10,7 +10,7 @@ export function AuthHero({ title, subtitle }: { title: string; subtitle: string 
     <GradientHeader style={{ paddingBottom: 30 }}>
       <View style={{ marginTop: 18 }}>
         <View style={{ alignSelf: 'flex-start', backgroundColor: '#FFFFFF', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8 }}>
-          <Logo size={34} />
+          <Logo size={34} wordmarkColor="#0F172A" />
         </View>
         <Text variant="h1" color="#FFFFFF" style={{ marginTop: 22 }}>
           {title}

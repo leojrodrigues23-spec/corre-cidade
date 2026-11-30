@@ -1,4 +1,6 @@
 import type {
+  AppNotification,
+  NotificationSettings,
   MemberRole,
   Message,
   MessageType,
@@ -66,6 +68,13 @@ export interface Backend {
   /** Cria um ministério; quem cria vira administrador. */
   createMinistry(church: string, shortName: string): Promise<Ministry>;
   signOut(): Promise<void>;
+
+  getNotificationSettings(): Promise<NotificationSettings>;
+  updateNotificationSettings(patch: Partial<NotificationSettings>): Promise<void>;
+  savePushToken(token: string, platform: 'ios' | 'android' | 'web'): Promise<void>;
+  removePushToken(token: string): Promise<void>;
+  listNotifications(): Promise<AppNotification[]>;
+  markNotificationsRead(ids?: string[]): Promise<void>;
 
   listRehearsals(ministryId: string): Promise<RehearsalSummary[]>;
   getRehearsal(id: string): Promise<Rehearsal>;

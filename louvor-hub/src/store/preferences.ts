@@ -10,6 +10,9 @@ type PreferencesState = {
   chordNotation: ChordNotation;
   chordFontScale: number;
   rehearsalNotifications: boolean;
+  chatNotifications: boolean;
+  /** Token Expo Push deste aparelho (para remover ao sair). */
+  pushToken: string | null;
   /** Antecedência do lembrete, em minutos. */
   reminderMinutes: number;
   /** Ministério ativo (usuário em vários ministérios). */
@@ -19,6 +22,10 @@ type PreferencesState = {
   setChordNotation: (n: ChordNotation) => void;
   setChordFontScale: (scale: number) => void;
   setRehearsalNotifications: (on: boolean) => void;
+  setChatNotifications: (on: boolean) => void;
+  setPushToken: (token: string | null) => void;
+  /** Aplica as preferências vindas do servidor (sem reenviar). */
+  hydrateNotificationSettings: (s: { rehearsalNotifications: boolean; chatNotifications: boolean; reminderMinutes: number }) => void;
   setReminderMinutes: (min: number) => void;
 };
 
@@ -32,6 +39,8 @@ export const usePreferences = create<PreferencesState>()(
       chordNotation: 'letters',
       chordFontScale: 1,
       rehearsalNotifications: true,
+      chatNotifications: true,
+      pushToken: null,
       reminderMinutes: 24 * 60,
       activeMinistryId: null,
       setActiveMinistry: (activeMinistryId) => set({ activeMinistryId }),
@@ -40,6 +49,9 @@ export const usePreferences = create<PreferencesState>()(
       setChordFontScale: (scale) =>
         set({ chordFontScale: Math.min(CHORD_FONT_MAX, Math.max(CHORD_FONT_MIN, Math.round(scale * 10) / 10)) }),
       setRehearsalNotifications: (rehearsalNotifications) => set({ rehearsalNotifications }),
+      setChatNotifications: (chatNotifications) => set({ chatNotifications }),
+      setPushToken: (pushToken) => set({ pushToken }),
+      hydrateNotificationSettings: (s) => set(s),
       setReminderMinutes: (reminderMinutes) => set({ reminderMinutes }),
     }),
     { name: 'louvorhub.preferences', storage: createJSONStorage(() => AsyncStorage) },

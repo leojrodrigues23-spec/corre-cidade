@@ -95,6 +95,18 @@ export type Message = {
   readBy: string[];
 };
 
+export type NotificationKind = 'new_rehearsal' | 'scheduled' | 'reminder' | 'chat';
+
+export type AppNotification = {
+  id: string;
+  kind: NotificationKind;
+  title: string;
+  body: string;
+  url: string | null;
+  createdAt: string;
+  readAt: string | null;
+};
+
 export type NotificationSettings = {
   rehearsalNotifications: boolean;
   reminderMinutes: number;

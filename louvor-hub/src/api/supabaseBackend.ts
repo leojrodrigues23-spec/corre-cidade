@@ -225,10 +225,55 @@ export const supabaseBackend: Backend = {
   },
 
   async signOut() {
+    const token = usePreferences.getState().pushToken;
+    if (token) {
+      await sb().from('push_tokens').delete().eq('token', token);
+      usePreferences.getState().setPushToken(null);
+    }
     channels.forEach((c) => sb().removeChannel(c));
     channels.clear();
     const { error } = await sb().auth.signOut();
     if (error) throw toFriendlyError(error);
+  },
+
+  // ------------------------------------------------------------ notificações
+  async getNotificationSettings() {
+    const uid = myId();
+    const row = unwrap(await sb().from('notification_settings').select('*').eq('profile_id', uid).maybeSingle()) as Row | null;
+    return {
+      rehearsalNotifications: row?.rehearsal_notifications ?? true,
+      chatNotifications: row?.chat_notifications ?? true,
+      reminderMinutes: row?.reminder_minutes ?? 1440,
+    };
+  },
+
+  async updateNotificationSettings(patch) {
+    const row: Row = { profile_id: myId() };
+    if (patch.rehearsalNotifications !== undefined) row.rehearsal_notifications = patch.rehearsalNotifications;
+    if (patch.chatNotifications !== undefined) row.chat_notifications = patch.chatNotifications;
+    if (patch.reminderMinutes !== undefined) row.reminder_minutes = patch.reminderMinutes;
+    unwrap(await sb().from('notification_settings').upsert(row, { onConflict: 'profile_id' }), 'Não foi possível salvar as preferências.');
+  },
+
+  async savePushToken(token, platform) {
+    unwrap(await sb().from('push_tokens').upsert({ token, platform, profile_id: myId(), updated_at: new Date().toISOString() }, { onConflict: 'token' }));
+  },
+
+  async removePushToken(token) {
+    unwrap(await sb().from('push_tokens').delete().eq('token', token));
+  },
+
+  async listNotifications() {
+    const rows = unwrap(
+      await sb().from('notifications').select('id, kind, title, body, url, created_at, read_at').order('created_at', { ascending: false }).limit(60),
+    ) as Row[];
+    return rows.map((r) => ({ id: r.id, kind: r.kind, title: r.title, body: r.body, url: r.url, createdAt: r.created_at, readAt: r.read_at }));
+  },
+
+  async markNotificationsRead(ids) {
+    let q = sb().from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null);
+    if (ids?.length) q = q.in('id', ids);
+    unwrap(await q);
   },
 
   // ------------------------------------------------------------ ensaios

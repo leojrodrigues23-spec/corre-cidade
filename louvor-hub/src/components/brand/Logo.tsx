@@ -6,7 +6,7 @@ import { Text } from '@/components/ui';
 import { useTheme } from '@/theme';
 
 /** Logo "Louvor Hub": ícone com ondas de áudio + wordmark. */
-export function Logo({ size = 40, showWordmark = true }: { size?: number; showWordmark?: boolean }) {
+export function Logo({ size = 40, showWordmark = true, wordmarkColor }: { size?: number; showWordmark?: boolean; wordmarkColor?: string }) {
   const t = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }} accessibilityRole="header" accessibilityLabel="Louvor Hub">
@@ -19,7 +19,7 @@ export function Logo({ size = 40, showWordmark = true }: { size?: number; showWo
         <AudioLines size={size * 0.5} color="#FFFFFF" strokeWidth={2.2} />
       </LinearGradient>
       {showWordmark ? (
-        <Text style={{ fontFamily: t.fonts.extrabold, fontSize: 20, letterSpacing: -0.5 }}>
+        <Text style={{ fontFamily: t.fonts.extrabold, fontSize: 20, letterSpacing: -0.5 }} color={wordmarkColor ?? 'text'}>
           Louvor <Text style={{ fontFamily: t.fonts.extrabold, fontSize: 20, letterSpacing: -0.5 }} color="primary">Hub</Text>
         </Text>
       ) : null}

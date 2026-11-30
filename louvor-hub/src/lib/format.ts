@@ -119,3 +119,15 @@ export const normalizeSearch = (s: string) =>
 
 /** "youtube.com/watch?v=…" para exibição. */
 export const prettyUrl = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '');
+
+/** "agora", "há 4 min", "há 2 h", "ontem", "há 3 dias", "Sáb, 30 nov" */
+export const formatTimeAgo = (v: string | Date, now = Date.now()) => {
+  const diff = Math.max(0, now - d(v).getTime()) / 1000;
+  if (diff < 60) return 'agora';
+  if (diff < 3600) return `há ${Math.floor(diff / 60)} min`;
+  if (diff < 86_400) return `há ${Math.floor(diff / 3600)} h`;
+  const days = daysFromNow(v, new Date(now));
+  if (days === -1) return 'ontem';
+  if (days >= -6) return `há ${-days} dias`;
+  return formatShortDate(v);
+};

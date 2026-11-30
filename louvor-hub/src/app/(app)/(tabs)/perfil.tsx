@@ -1,11 +1,12 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { Bell, Church, Clock, Guitar, LogOut, Moon, Music, Pencil, Settings, ShieldCheck, User, UserPlus } from 'lucide-react-native';
+import { Bell, BellRing, Church, Clock, Guitar, LogOut, MessageCircle, Moon, Music, Pencil, Settings, ShieldCheck, User, UserPlus } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Linking, Platform, View } from 'react-native';
 
 import { api, useMe } from '@/api';
 import { Avatar, HeroCard, IconButton, ListGroup, ListRow, Screen, SectionHeader, Sheet, Switch, Text } from '@/components/ui';
+import { askPermission, sendTestNotification } from '@/lib/notifications';
 import { REMINDER_OPTIONS, reminderLabel } from '@/lib/reminders';
 import { canManage } from '@/lib/roles';
 import { usePreferences } from '@/store/preferences';
@@ -15,6 +16,22 @@ export default function SettingsScreen() {
   const prefs = usePreferences();
   const [sheet, setSheet] = useState<'reminder' | 'notation' | 'about' | null>(null);
   const leader = canManage(me.role);
+
+  const toggleNotif = async (on: boolean, set: (v: boolean) => void) => {
+    set(on);
+    if (!on || Platform.OS === 'web') return;
+    if (!(await askPermission())) {
+      Alert.alert('Notificações bloqueadas', 'Permita as notificações do Louvor Hub nos ajustes do aparelho.', [
+        { text: 'Agora não', style: 'cancel' },
+        { text: 'Abrir ajustes', onPress: () => Linking.openSettings() },
+      ]);
+    }
+  };
+
+  const testNotification = async () => {
+    const ok = await sendTestNotification().catch(() => false);
+    if (!ok) Alert.alert('Notificações bloqueadas', 'Permita as notificações nos ajustes do aparelho para testar.');
+  };
 
   const signOut = () =>
     Alert.alert('Sair da conta', 'Você precisará entrar novamente para ver os ensaios.', [
@@ -75,7 +92,14 @@ export default function SettingsScreen() {
           icon={Bell}
           accent="pink"
           title="Notificações de ensaio"
-          right={<Switch value={prefs.rehearsalNotifications} onValueChange={prefs.setRehearsalNotifications} accessibilityLabel="Notificações de ensaio" />}
+          subtitle="Novo ensaio, escala e lembretes"
+          right={<Switch value={prefs.rehearsalNotifications} onValueChange={(v) => toggleNotif(v, prefs.setRehearsalNotifications)} accessibilityLabel="Notificações de ensaio" />}
+        />
+        <ListRow
+          icon={MessageCircle}
+          accent="cyan"
+          title="Mensagens do chat"
+          right={<Switch value={prefs.chatNotifications} onValueChange={(v) => toggleNotif(v, prefs.setChatNotifications)} accessibilityLabel="Notificações do chat" />}
         />
         <ListRow icon={Clock} accent="amber" title="Lembrete antes do ensaio" value={reminderLabel(prefs.reminderMinutes)} onPress={() => setSheet('reminder')} />
         <ListRow icon={Music} accent="green" title="Notação dos acordes" value={prefs.chordNotation === 'letters' ? 'C D E' : 'Dó Ré Mi'} onPress={() => setSheet('notation')} />
@@ -85,6 +109,9 @@ export default function SettingsScreen() {
           title="Tema escuro"
           right={<Switch value={prefs.theme === 'dark'} onValueChange={(v) => prefs.setTheme(v ? 'dark' : 'light')} accessibilityLabel="Tema escuro" />}
         />
+        {Platform.OS !== 'web' ? (
+          <ListRow icon={BellRing} accent="purple" title="Testar notificação" subtitle="Chega em 3 segundos" onPress={testNotification} />
+        ) : null}
       </ListGroup>
 
       <SectionHeader variant="overline" title="Ministério" style={{ marginTop: 20, marginBottom: 8, marginLeft: 4 }} />

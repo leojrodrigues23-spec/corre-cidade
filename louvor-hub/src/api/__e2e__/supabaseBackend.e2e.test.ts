@@ -123,6 +123,18 @@ describeE2E('supabaseBackend (e2e)', () => {
     await expect(api.setMemberRole(MINISTRY, s.profile.id, 'admin')).rejects.toThrow('Você não pode alterar o seu próprio papel.');
     await api.updateMyInstruments(MINISTRY, ['Vocal', 'Violão']);
     expect((await api.getSession())!.instruments).toEqual(['Vocal', 'Violão']);
+    // notificações
+    expect(await api.getNotificationSettings()).toEqual({ rehearsalNotifications: true, chatNotifications: true, reminderMinutes: 1440 });
+    await api.updateNotificationSettings({ reminderMinutes: 180, chatNotifications: false });
+    expect(await api.getNotificationSettings()).toMatchObject({ reminderMinutes: 180, chatNotifications: false });
+    const list = await api.listNotifications();
+    expect(list.some((n) => n.kind === 'chat' && n.body === 'Marcos Silva: Teste e2e')).toBe(true);
+    expect(list.some((n) => n.kind === 'scheduled' && n.url?.endsWith('?aba=escala'))).toBe(true);
+    await api.markNotificationsRead();
+    expect((await api.listNotifications()).every((n) => n.readAt)).toBe(true);
+    await api.savePushToken('ExponentPushToken[camila]', 'ios');
+    await api.savePushToken('ExponentPushToken[camila]', 'ios'); // idempotente
+    await api.removePushToken('ExponentPushToken[camila]');
   });
 
   it('novo usuário: sem ministério → cria um e vira admin; outro entra com o código', async () => {

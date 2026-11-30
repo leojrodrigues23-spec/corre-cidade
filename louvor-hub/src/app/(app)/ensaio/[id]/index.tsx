@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Check, Music, Pencil, Share2, X } from 'lucide-react-native';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, Share, View } from 'react-native';
 import DraggableFlatList from 'react-native-draggable-flatlist';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -195,10 +195,6 @@ function RosterTab({ rehearsalId, isLeader }: { rehearsalId: string; isLeader: b
   }, [items]);
   const myRoles = items.filter((i) => i.memberId === me.profile.id);
   const myPending = myRoles.find((i) => i.status === 'pending');
-
-  useEffect(() => {
-    if (setStatus.isError) Alert.alert('Não foi possível atualizar', 'Tente novamente em instantes.');
-  }, [setStatus.isError]);
 
   const share = () => {
     const r = rehearsal.data;

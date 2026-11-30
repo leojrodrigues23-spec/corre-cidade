@@ -15,6 +15,8 @@ export const qk = {
   songs: (m: string) => ['songs', m] as const,
   song: (id: string) => ['song', id] as const,
   messages: (id: string) => ['messages', id] as const,
+  notifications: ['notifications'] as const,
+  notificationSettings: ['notification-settings'] as const,
 };
 
 // ---------------------------------------------------------------- sessão
@@ -84,6 +86,7 @@ export function useReorderSetlist(rehearsalId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (items: SetlistItem[]) => api.reorderSetlist(rehearsalId, items.map((i) => i.id)),
+    meta: { errorTitle: 'Não foi possível reordenar' },
     onMutate: async (items) => {
       await qc.cancelQueries({ queryKey: qk.setlist(rehearsalId) });
       const prev = qc.getQueryData<SetlistItem[]>(qk.setlist(rehearsalId));
@@ -112,6 +115,7 @@ export function useRemoveFromSetlist(rehearsalId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api.removeFromSetlist(id),
+    meta: { errorTitle: 'Não foi possível remover a música' },
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.setlist(rehearsalId) }),
   });
 }
@@ -132,6 +136,7 @@ export function useSetRoleStatus(rehearsalId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: { roleId: string; status: PresenceStatus }) => api.setRoleStatus(v.roleId, v.status),
+    meta: { errorTitle: 'Não foi possível atualizar sua presença' },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.roster(rehearsalId) });
       qc.invalidateQueries({ queryKey: ['rehearsals'] });
@@ -143,6 +148,7 @@ export function useAssignRole(rehearsalId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: { role: RoleKey; memberId: string | null }) => api.assignRole(rehearsalId, v.role, v.memberId),
+    meta: { errorTitle: 'Não foi possível editar a escala' },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.roster(rehearsalId) });
       qc.invalidateQueries({ queryKey: ['rehearsals'] });
@@ -186,5 +192,22 @@ export function useSendMessage(rehearsalId: string) {
     // mostra a mensagem enviada mesmo antes (ou sem) o evento do Realtime
     onSuccess: (msg) =>
       qc.setQueryData<Message[]>(qk.messages(rehearsalId), (prev = []) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg])),
+  });
+}
+
+// ---------------------------------------------------------------- notificações
+export const useNotifications = () =>
+  useQuery({ queryKey: qk.notifications, queryFn: () => api.listNotifications(), refetchInterval: 60_000 });
+
+export function useUnreadNotifications() {
+  const q = useNotifications();
+  return (q.data ?? []).filter((n) => !n.readAt).length;
+}
+
+export function useMarkNotificationsRead() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (ids?: string[]) => api.markNotificationsRead(ids),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.notifications }),
   });
 }

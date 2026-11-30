@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Bell, CalendarPlus, MessageCircle, Mic, Music, Users, type LucideIcon } from 'lucide-react-native';
 import { Pressable, RefreshControl, View } from 'react-native';
 
-import { useMe, useRehearsals } from '@/api';
+import { useMe, useRehearsals, useUnreadNotifications } from '@/api';
 import { Logo } from '@/components/brand/Logo';
 import { NextRehearsalCard } from '@/components/rehearsal/NextRehearsalCard';
 import { RehearsalListItem } from '@/components/rehearsal/RehearsalListItem';
@@ -53,6 +53,7 @@ export default function HomeScreen() {
   const t = useTheme();
   const me = useMe();
   const rehearsals = useRehearsals(me.ministry.id);
+  const unreadNotifications = useUnreadNotifications();
 
   const now = useNow();
   const upcoming = (rehearsals.data ?? []).filter((r) => new Date(r.endsAt).getTime() >= now);
@@ -68,9 +69,13 @@ export default function HomeScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <IconButton
             icon={Bell}
-            accessibilityLabel="Notificações, 2 novas"
+            accessibilityLabel={unreadNotifications ? `Notificações, ${unreadNotifications} novas` : 'Notificações'}
             onPress={() => router.push('/notificacoes')}
-            badge={<View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.colors.danger, borderWidth: 1.5, borderColor: t.colors.surface }} />}
+            badge={
+              unreadNotifications ? (
+                <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: t.colors.danger, borderWidth: 1.5, borderColor: t.colors.surface }} />
+              ) : undefined
+            }
           />
           <Pressable onPress={() => router.push('/perfil')} accessibilityRole="button" accessibilityLabel="Meu perfil" hitSlop={4}>
             <Avatar profile={me.profile} size={44} />

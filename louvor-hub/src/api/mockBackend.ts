@@ -3,7 +3,7 @@
  * (ou quando EXPO_PUBLIC_USE_MOCK=1). Simula latência e eventos em tempo real.
  */
 import * as mock from '@/data/mock';
-import type { Message, PresenceStatus, Rehearsal, Song } from '@/types/models';
+import type { AppNotification, Message, PresenceStatus, Rehearsal, Song } from '@/types/models';
 
 import type { Backend, ChatEvent, NewMessage, NewRehearsal, RosterItem, SetlistItem, SongInput } from './types';
 
@@ -21,6 +21,15 @@ const db = {
   rehearsalRoles: clone(mock.rehearsalRoles),
   messages: clone(mock.messages),
 };
+
+const notifSettings = { rehearsalNotifications: true, chatNotifications: true, reminderMinutes: 1440 };
+const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+const notifications: AppNotification[] = [
+  { id: 'n1', kind: 'chat', title: 'Chat · Culto de Domingo', body: 'Lucas Mendes: 📷 Palco montado e pedaleira pronta pro ensaio!', url: '/ensaio/r-domingo/chat', createdAt: minutesAgo(4), readAt: null },
+  { id: 'n2', kind: 'scheduled', title: 'Você foi escalado(a) 🎵', body: 'Vocal Principal · Culto de Santa Ceia. Confirme sua presença.', url: '/ensaio/r-ceia?aba=escala', createdAt: minutesAgo(60 * 20), readAt: null },
+  { id: 'n3', kind: 'scheduled', title: 'Você foi escalado(a) 🎵', body: 'Violão · Cantata de Natal. Confirme sua presença.', url: '/ensaio/r-natal?aba=escala', createdAt: minutesAgo(60 * 26), readAt: minutesAgo(60 * 24) },
+  { id: 'n4', kind: 'new_rehearsal', title: 'Novo ensaio marcado', body: 'Cantata de Natal · Templo', url: '/ensaio/r-natal', createdAt: minutesAgo(60 * 50), readAt: minutesAgo(60 * 48) },
+];
 
 const listeners = new Map<string, Set<(e: ChatEvent) => void>>();
 const emit = (rehearsalId: string, e: ChatEvent) => listeners.get(rehearsalId)?.forEach((fn) => fn(e));
@@ -94,6 +103,32 @@ export const mockBackend: Backend = {
 
   async signOut() {
     await wait(100);
+  },
+
+  async getNotificationSettings() {
+    await wait(60);
+    return { ...notifSettings };
+  },
+
+  async updateNotificationSettings(patch) {
+    await wait(120);
+    Object.assign(notifSettings, patch);
+  },
+
+  async savePushToken() {},
+  async removePushToken() {},
+
+  async listNotifications() {
+    await wait();
+    return clone(notifications);
+  },
+
+  async markNotificationsRead(ids) {
+    await wait(60);
+    const now = new Date().toISOString();
+    notifications.forEach((n) => {
+      if (!n.readAt && (!ids?.length || ids.includes(n.id))) n.readAt = now;
+    });
   },
 
   async listRehearsals(ministryId) {

@@ -6,12 +6,12 @@ import {
   Inter_800ExtraBold,
   useFonts,
 } from '@expo-google-fonts/inter';
-import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { MutationCache, QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -76,7 +76,17 @@ function RootNavigator() {
 
 export default function RootLayout() {
   const [queryClient] = useState(
-    () => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } }),
+    () =>
+      new QueryClient({
+        defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
+        // Mutações marcadas com meta.errorTitle avisam o usuário em português
+        mutationCache: new MutationCache({
+          onError: (error, _vars, _ctx, mutation) => {
+            const title = mutation.meta?.errorTitle;
+            if (typeof title === 'string') Alert.alert(title, error.message || 'Tente novamente.');
+          },
+        }),
+      }),
   );
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
