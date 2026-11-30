@@ -269,3 +269,7 @@ insert into public.message_reads (message_id, profile_id, rehearsal_id) values
   ('40000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-0000000000a1', '30000000-0000-4000-8000-000000000001'),
   ('40000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-0000000000a5', '30000000-0000-4000-8000-000000000001')
 on conflict do nothing;
+
+-- Avisos gerados pelos triggers durante o seed: ficam no histórico do app, sem push
+update public.notifications set push_status = 'skipped', pushed_at = now() where push_status = 'pending';
+update public.notifications set read_at = now() where kind in ('chat', 'new_rehearsal');

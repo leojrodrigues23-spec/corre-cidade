@@ -120,5 +120,44 @@ insert into public.push_tokens (token, profile_id, platform) values ('ExponentPu
 select pg_temp.as_user(:ana);
 select pg_temp.check((select count(*) from public.push_tokens) = 0, 'não vê tokens de outros');
 
+-- ===== notificações
+reset role;
+select pg_temp.check((select count(*) from public.notifications where kind = 'new_rehearsal' and profile_id = :ana) >= 4, 'seed: Ana recebeu aviso de novos ensaios');
+select pg_temp.check((select count(*) from public.notifications where kind = 'new_rehearsal' and profile_id = :marcos and body like 'Ensaio · Culto de Domingo%') = 0, 'quem cria o ensaio não é avisado');
+select pg_temp.check((select body from public.notifications where kind = 'new_rehearsal' and profile_id = :ana and url = '/ensaio/30000000-0000-4000-8000-000000000001') ~ '^Ensaio · Culto de Domingo · sáb, \d+/12 às 19:30 · Sala de Louvor$', 'texto do aviso de ensaio em pt-BR e no fuso de Brasília');
+select pg_temp.check((select count(*) from public.notifications where kind = 'scheduled' and profile_id = :lucas and url like '%?aba=escala') >= 1, 'escalado recebe aviso com link para a escala');
+select pg_temp.check((select count(*) from public.notifications where kind = 'chat' and body = 'Ana Beatriz: Chego às 19h!') = 8, 'mensagem avisa os outros 8 do ministério (7 do seed + quem entrou por código)');
+select pg_temp.check((select count(*) from public.notifications where kind = 'chat' and profile_id = :ana and body like 'Ana Beatriz:%') = 0, 'autor não é avisado da própria mensagem');
+select pg_temp.check((select count(*) from public.notifications where kind = 'chat' and body like 'Ana Beatriz: 🎤%') >= 1, 'áudio aparece como mensagem de voz');
+
+-- preferências: Camila desliga o chat e define lembrete de 1 semana
+update public.notification_settings set chat_notifications = false, reminder_minutes = 10080 where profile_id = :camila;
+insert into public.messages (rehearsal_id, author_id, type, content) values (:domingo, :ana, 'text', 'Outra mensagem');
+select pg_temp.check((select count(*) from public.notifications where profile_id = :camila and body = 'Ana Beatriz: Outra mensagem') = 0, 'quem desligou o chat não é avisado');
+
+-- lembretes
+select pg_temp.check(public.enqueue_reminders() > 0, 'lembretes são criados');
+select pg_temp.check((select count(*) from public.notifications where kind = 'reminder' and profile_id = :camila) >= 1, 'lembrete respeita o prazo de 1 semana da Camila');
+select pg_temp.check((select count(*) from public.notifications where kind = 'reminder' and profile_id = :ana and url = '/ensaio/30000000-0000-4000-8000-000000000003') = 0, 'com prazo padrão (1 dia) ainda não lembra de ensaio distante');
+select pg_temp.check(public.enqueue_reminders() = 0, 'lembrete não duplica');
+update public.rehearsal_roles set status = 'declined' where rehearsal_id = :domingo and role = 'teclado';
+delete from public.notifications where kind = 'reminder';
+select public.enqueue_reminders();
+select pg_temp.check((select count(*) from public.notifications where kind = 'reminder' and profile_id = '00000000-0000-4000-8000-0000000000a7' and url = '/ensaio/30000000-0000-4000-8000-000000000001') = 0, 'quem recusou não recebe lembrete');
+
+-- fila de push
+insert into public.push_tokens (token, profile_id, platform) values ('ExponentPushToken[ana]', :ana, 'android');
+select pg_temp.check((select count(*) from public.pending_pushes(1000) where token = 'ExponentPushToken[ana]') > 0, 'pendências do push incluem o token da Ana');
+select public.skip_pushes_without_token();
+select pg_temp.check((select count(*) from public.notifications where push_status = 'pending' and profile_id not in (select profile_id from public.push_tokens)) = 0, 'sem aparelho registrado: notificação fica só no app');
+
+-- RLS das notificações
+select pg_temp.as_user(:ana);
+select pg_temp.check((select count(*) from public.notifications where profile_id <> auth.uid()) = 0, 'cada um vê só as próprias notificações');
+update public.notifications set read_at = now() where profile_id = auth.uid();
+select pg_temp.check((select count(*) from public.notifications where read_at is null) = 0, 'marca como lidas');
+select pg_temp.fails($$select public.enqueue_reminders()$$, 'usuário não dispara lembretes manualmente');
+select pg_temp.fails($$insert into public.notifications (profile_id, kind, title, body) values ('00000000-0000-4000-8000-0000000000a1', 'chat', 'x', 'spam')$$, 'usuário não cria notificação para outro');
+
 reset role;
 \echo '>>> TODOS OS TESTES PASSARAM'
