@@ -1,0 +1,66 @@
+{
+  "expo": {
+    "name": "Louvor Hub",
+    "slug": "louvor-hub",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "louvorhub",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "app.louvorhub",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "app.louvorhub",
+      "adaptiveIcon": {
+        "backgroundColor": "#7C3AED",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0F172A",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 120
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "O Louvor Hub usa o microfone para gravar áudios no chat do ensaio."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O Louvor Hub acessa suas fotos para enviar no chat e trocar a foto do perfil.",
+          "cameraPermission": "O Louvor Hub usa a câmera para tirar fotos e enviar no chat do ensaio.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#7C3AED",
+          "defaultChannel": "ensaios"
+        }
+      ],
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

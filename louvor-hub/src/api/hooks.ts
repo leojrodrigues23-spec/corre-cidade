@@ -1,0 +1,213 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import type { MemberRole, Message, PresenceStatus, RehearsalSong, RoleKey } from '@/types/models';
+
+import { api } from './client';
+import type { NewMessage, NewRehearsal, SetlistItem, SongInput } from './types';
+
+export const qk = {
+  session: ['session'] as const,
+  members: (m: string) => ['members', m] as const,
+  rehearsals: (m: string) => ['rehearsals', m] as const,
+  rehearsal: (id: string) => ['rehearsal', id] as const,
+  setlist: (id: string) => ['setlist', id] as const,
+  roster: (id: string) => ['roster', id] as const,
+  songs: (m: string) => ['songs', m] as const,
+  song: (id: string) => ['song', id] as const,
+  messages: (id: string) => ['messages', id] as const,
+  notifications: ['notifications'] as const,
+  notificationSettings: ['notification-settings'] as const,
+};
+
+// ---------------------------------------------------------------- sessão
+export const useSession = (enabled = true) =>
+  useQuery({ queryKey: qk.session, queryFn: () => api.getSession(), staleTime: Infinity, enabled });
+
+/** Sessão garantida (as telas internas só renderizam após o login). */
+export function useMe() {
+  const { data } = useSession();
+  return data!;
+}
+
+export const useMembers = (ministryId?: string) =>
+  useQuery({ queryKey: qk.members(ministryId ?? ''), queryFn: () => api.listMembers(ministryId!), enabled: !!ministryId });
+
+export function useUpdateProfile() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (patch: Parameters<typeof api.updateProfile>[0]) => api.updateProfile(patch),
+    onSuccess: () => qc.invalidateQueries(),
+  });
+}
+
+export function useUpdateMyInstruments(ministryId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (instruments: string[]) => api.updateMyInstruments(ministryId, instruments),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.session });
+      qc.invalidateQueries({ queryKey: qk.members(ministryId) });
+    },
+  });
+}
+
+export function useSetMemberRole(ministryId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { profileId: string; role: MemberRole }) => api.setMemberRole(ministryId, v.profileId, v.role),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.members(ministryId) }),
+  });
+}
+
+export function useJoinMinistry() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (code: string) => api.joinMinistry(code), onSuccess: () => qc.invalidateQueries({ queryKey: qk.session }) });
+}
+
+// ---------------------------------------------------------------- ensaios
+export const useRehearsals = (ministryId?: string) =>
+  useQuery({ queryKey: qk.rehearsals(ministryId ?? ''), queryFn: () => api.listRehearsals(ministryId!), enabled: !!ministryId });
+
+export const useRehearsal = (id: string) => useQuery({ queryKey: qk.rehearsal(id), queryFn: () => api.getRehearsal(id) });
+
+export function useCreateRehearsal(ministryId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: NewRehearsal) => api.createRehearsal(ministryId, input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.rehearsals(ministryId) }),
+  });
+}
+
+// ---------------------------------------------------------------- setlist
+export const useSetlist = (rehearsalId: string) =>
+  useQuery({ queryKey: qk.setlist(rehearsalId), queryFn: () => api.listSetlist(rehearsalId) });
+
+export function useReorderSetlist(rehearsalId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (items: SetlistItem[]) => api.reorderSetlist(rehearsalId, items.map((i) => i.id)),
+    meta: { errorTitle: 'Não foi possível reordenar' },
+    onMutate: async (items) => {
+      await qc.cancelQueries({ queryKey: qk.setlist(rehearsalId) });
+      const prev = qc.getQueryData<SetlistItem[]>(qk.setlist(rehearsalId));
+      qc.setQueryData(
+        qk.setlist(rehearsalId),
+        items.map((it, i) => ({ ...it, position: i + 1 })),
+      );
+      return { prev };
+    },
+    onError: (_e, _v, ctx) => ctx?.prev && qc.setQueryData(qk.setlist(rehearsalId), ctx.prev),
+  });
+}
+
+export function useAddToSetlist(rehearsalId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { songId: string; key: string; tag?: string | null }) => api.addToSetlist(rehearsalId, v.songId, v.key, v.tag),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.setlist(rehearsalId) });
+      qc.invalidateQueries({ queryKey: ['rehearsals'] });
+    },
+  });
+}
+
+export function useRemoveFromSetlist(rehearsalId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.removeFromSetlist(id),
+    meta: { errorTitle: 'Não foi possível remover a música' },
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.setlist(rehearsalId) }),
+  });
+}
+
+export function useUpdateSetlistItem(rehearsalId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; patch: Partial<Pick<RehearsalSong, 'key' | 'tag'>> }) => api.updateSetlistItem(v.id, v.patch),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.setlist(rehearsalId) }),
+  });
+}
+
+// ---------------------------------------------------------------- escala
+export const useRoster = (rehearsalId: string) =>
+  useQuery({ queryKey: qk.roster(rehearsalId), queryFn: () => api.listRoster(rehearsalId) });
+
+export function useSetRoleStatus(rehearsalId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { roleId: string; status: PresenceStatus }) => api.setRoleStatus(v.roleId, v.status),
+    meta: { errorTitle: 'Não foi possível atualizar sua presença' },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.roster(rehearsalId) });
+      qc.invalidateQueries({ queryKey: ['rehearsals'] });
+    },
+  });
+}
+
+export function useAssignRole(rehearsalId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { role: RoleKey; memberId: string | null }) => api.assignRole(rehearsalId, v.role, v.memberId),
+    meta: { errorTitle: 'Não foi possível editar a escala' },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.roster(rehearsalId) });
+      qc.invalidateQueries({ queryKey: ['rehearsals'] });
+    },
+  });
+}
+
+// ---------------------------------------------------------------- músicas
+export const useSongs = (ministryId?: string) =>
+  useQuery({ queryKey: qk.songs(ministryId ?? ''), queryFn: () => api.listSongs(ministryId!), enabled: !!ministryId });
+
+export const useSong = (id: string) => useQuery({ queryKey: qk.song(id), queryFn: () => api.getSong(id), enabled: !!id });
+
+export function useSaveSong(ministryId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string | null; input: SongInput }) => api.saveSong(v.id, ministryId, v.input),
+    onSuccess: (song) => {
+      qc.setQueryData(qk.song(song.id), song);
+      qc.invalidateQueries({ queryKey: qk.songs(ministryId) });
+      qc.invalidateQueries({ queryKey: ['setlist'] });
+    },
+  });
+}
+
+// ---------------------------------------------------------------- chat
+export const useMessages = (rehearsalId: string) =>
+  useQuery({ queryKey: qk.messages(rehearsalId), queryFn: () => api.listMessages(rehearsalId) });
+
+export function useUnreadCount() {
+  const { data: session } = useSession();
+  const ministryId = session?.ministry.id;
+  const q = useQuery({ queryKey: ['unread', ministryId], queryFn: () => api.unreadCount(ministryId!), enabled: !!ministryId });
+  return q.data ?? 0;
+}
+
+export function useSendMessage(rehearsalId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: Omit<NewMessage, 'rehearsalId'>) => api.sendMessage({ ...v, rehearsalId }),
+    // mostra a mensagem enviada mesmo antes (ou sem) o evento do Realtime
+    onSuccess: (msg) =>
+      qc.setQueryData<Message[]>(qk.messages(rehearsalId), (prev = []) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg])),
+  });
+}
+
+// ---------------------------------------------------------------- notificações
+export const useNotifications = () =>
+  useQuery({ queryKey: qk.notifications, queryFn: () => api.listNotifications(), refetchInterval: 60_000 });
+
+export function useUnreadNotifications() {
+  const q = useNotifications();
+  return (q.data ?? []).filter((n) => !n.readAt).length;
+}
+
+export function useMarkNotificationsRead() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (ids?: string[]) => api.markNotificationsRead(ids),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.notifications }),
+  });
+}
