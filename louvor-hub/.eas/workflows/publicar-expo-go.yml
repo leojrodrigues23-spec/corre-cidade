@@ -16,5 +16,5 @@ jobs:
       EXPO_PUBLIC_SUPABASE_URL: https://nxyfvpzdalssripycrzl.supabase.co
       EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_6_88j2AvUoupdd0AKVNUuw_wspWURsi
     params:
-      branch: preview
+      channel: preview
       platform: all
