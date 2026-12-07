@@ -1,0 +1,20 @@
+# Publica o app como "update" a cada envio de código para estas branches.
+# O link para abrir no Expo Go aparece em expo.dev → projeto → Updates.
+name: Publicar para o Expo Go
+
+on:
+  push:
+    branches: ['ccr-120860f1-lk4k6n', 'main']
+
+jobs:
+  publicar:
+    name: Publicar update (preview)
+    type: update
+    environment: preview
+    env:
+      # Endereço e chave PÚBLICA do Supabase (feita para ficar no app; os dados são protegidos pelo RLS)
+      EXPO_PUBLIC_SUPABASE_URL: https://nxyfvpzdalssripycrzl.supabase.co
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_6_88j2AvUoupdd0AKVNUuw_wspWURsi
+    params:
+      branch: preview
+      platform: all
