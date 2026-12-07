@@ -94,6 +94,15 @@ O que fica onde:
   `E2E_SUPABASE_URL=http://127.0.0.1:54321 E2E_SUPABASE_ANON_KEY=<anon key local> npm run test:e2e`.
   Storage e Realtime não entram nesse teste automatizado.
 
+## Testar no celular sem computador (Expo Go)
+
+O projeto está ligado ao Expo (`app-hub26/louvor-hub`) e ao GitHub. A cada envio para a branch
+`ccr-120860f1-lk4k6n` (ou `main`), o workflow `.eas/workflows/publicar-expo-go.yml` publica um
+*update* na branch `preview`, já apontando para o Supabase.
+
+Para abrir: expo.dev → projeto **LOUVOR-HUB** → **Updates** → abra o update mais recente → **Preview**
+(QR code) → leia com a câmera do celular, que abre no **Expo Go**.
+
 ## Notificações
 
 | Aviso | Quem recebe | Abre |
