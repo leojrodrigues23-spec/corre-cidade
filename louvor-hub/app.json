@@ -64,6 +64,15 @@
     },
     "runtimeVersion": {
       "policy": "sdkVersion"
+    },
+    "owner": "app-hub26",
+    "extra": {
+      "eas": {
+        "projectId": "ebe6dd99-0e52-4ff4-9ceb-d429f8cb084c"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/ebe6dd99-0e52-4ff4-9ceb-d429f8cb084c"
     }
   }
 }
