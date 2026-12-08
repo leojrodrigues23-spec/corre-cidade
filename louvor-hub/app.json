@@ -1,0 +1,83 @@
+{
+  "expo": {
+    "name": "Louvor Hub",
+    "slug": "louvor-hub",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "louvorhub",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "app.louvorhub",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "app.louvorhub",
+      "adaptiveIcon": {
+        "backgroundColor": "#7C3AED",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png",
+      "name": "Louvor Hub",
+      "shortName": "Louvor Hub",
+      "lang": "pt-BR",
+      "themeColor": "#7C3AED",
+      "backgroundColor": "#0F172A"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0F172A",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 120
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "O Louvor Hub usa o microfone para gravar áudios no chat do ensaio e para o afinador."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O Louvor Hub acessa suas fotos para enviar no chat e trocar a foto do perfil.",
+          "cameraPermission": "O Louvor Hub usa a câmera para tirar fotos e enviar no chat do ensaio.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#7C3AED",
+          "defaultChannel": "ensaios"
+        }
+      ],
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    },
+    "owner": "app-hub26",
+    "extra": {
+      "eas": {
+        "projectId": "ebe6dd99-0e52-4ff4-9ceb-d429f8cb084c"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/ebe6dd99-0e52-4ff4-9ceb-d429f8cb084c"
+    }
+  }
+}

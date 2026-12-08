@@ -1,0 +1,43 @@
+# Publica o app como "update" a cada envio de código para estas branches.
+# O link para abrir no Expo Go aparece em expo.dev → projeto → Updates.
+# O site (PWA) é publicado no EAS Hosting pelo job "site".
+name: Publicar para o Expo Go
+
+on:
+  push:
+    branches: ['ccr-120860f1-lk4k6n', 'main']
+
+jobs:
+  publicar:
+    name: Publicar update (preview)
+    type: update
+    environment: preview
+    env:
+      # Endereço e chave PÚBLICA do Supabase (feita para ficar no app; os dados são protegidos pelo RLS)
+      EXPO_PUBLIC_SUPABASE_URL: https://nxyfvpzdalssripycrzl.supabase.co
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_6_88j2AvUoupdd0AKVNUuw_wspWURsi
+    params:
+      channel: preview
+      platform: all
+
+  site:
+    # Gera a versão web (PWA) e publica em https://louvor-hub.expo.app
+    name: Publicar site (PWA)
+    environment: production
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: https://nxyfvpzdalssripycrzl.supabase.co
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_6_88j2AvUoupdd0AKVNUuw_wspWURsi
+    steps:
+      - uses: eas/checkout
+      - uses: eas/install_node_modules
+      - name: Gerar versão web
+        # BUILD_ID identifica a versão; o app compara com /version.json para avisar "Nova versão disponível"
+        run: |
+          export EXPO_PUBLIC_BUILD_ID="$(date -u +%Y%m%d%H%M%S)"
+          npx expo export --platform web
+          echo "{\"build\":\"$EXPO_PUBLIC_BUILD_ID\"}" > dist/version.json
+      - name: Publicar no EAS Hosting
+        run: |
+          npx eas-cli@latest deploy --non-interactive --prod --dev-domain louvor-hub \
+            || npx eas-cli@latest deploy --non-interactive --prod --dev-domain louvor-hub-app \
+            || npx eas-cli@latest deploy --non-interactive --prod

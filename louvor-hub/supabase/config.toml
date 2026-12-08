@@ -1,0 +1,31 @@
+# Configuração mínima do Supabase CLI (os demais valores usam o padrão).
+project_id = "louvor-hub"
+
+[api]
+schemas = ["public", "graphql_public"]
+
+[db]
+major_version = 15
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[realtime]
+enabled = true
+
+[storage]
+enabled = true
+file_size_limit = "15MiB"
+
+[auth]
+enabled = true
+site_url = "louvorhub://"
+# Expo Go usa exp://<ip>:8081/--/…; o app instalado usa louvorhub://
+additional_redirect_urls = ["louvorhub://auth/callback", "exp://**", "http://localhost:8081/**"]
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = false
