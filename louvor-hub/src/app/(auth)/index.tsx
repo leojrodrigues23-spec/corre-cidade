@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { sendMagicLink, sendPasswordReset, signInWithPassword } from '@/api/auth';
 import { AuthHero } from '@/components/brand/AuthHero';
+import { GoogleButton, OrDivider } from '@/components/brand/GoogleButton';
 import { Button, Card, EmptyState, SegmentedTabs, Text, TextField, KeyboardAware } from '@/components/ui';
 import { useTheme } from '@/theme';
 import { Alert } from '@/lib/alert';
@@ -67,6 +68,8 @@ export default function SignInScreen() {
             </Card>
           ) : (
             <Card style={{ gap: 14 }}>
+              <GoogleButton onError={setError} />
+              <OrDivider />
               <SegmentedTabs
                 variant="light"
                 value={mode}

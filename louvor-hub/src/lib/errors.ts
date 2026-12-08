@@ -3,6 +3,7 @@ type AnyError = { message?: string; code?: string; status?: number; name?: strin
 
 const KNOWN: [RegExp, string][] = [
   [/invalid login credentials/i, 'E-mail ou senha incorretos.'],
+  [/provider is not enabled|unsupported provider/i, 'O login com Google ainda não foi ativado. Use e-mail e senha por enquanto.'],
   [/email not confirmed/i, 'Confirme seu e-mail pelo link que enviamos antes de entrar.'],
   [/user already registered/i, 'Já existe uma conta com este e-mail. Tente entrar.'],
   [/password should be at least/i, 'A senha precisa ter pelo menos 6 caracteres.'],

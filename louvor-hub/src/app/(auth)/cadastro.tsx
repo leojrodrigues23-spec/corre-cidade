@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { signUp } from '@/api/auth';
 import { AuthHero } from '@/components/brand/AuthHero';
+import { GoogleButton, OrDivider } from '@/components/brand/GoogleButton';
 import { Button, Card, EmptyState, Text, TextField, KeyboardAware } from '@/components/ui';
 import { useTheme } from '@/theme';
 
@@ -46,6 +47,8 @@ export default function SignUpScreen() {
             </Card>
           ) : (
             <Card style={{ gap: 14 }}>
+              <GoogleButton onError={setError} />
+              <OrDivider />
               <TextField label="Nome completo" value={name} onChangeText={setName} placeholder="Marcos Silva" autoComplete="name" textContentType="name" />
               <TextField label="E-mail" value={email} onChangeText={setEmail} placeholder="voce@igreja.com" autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
               <TextField label="Senha" value={password} onChangeText={setPassword} placeholder="mínimo 6 caracteres" secureTextEntry autoComplete="new-password" textContentType="newPassword" />
