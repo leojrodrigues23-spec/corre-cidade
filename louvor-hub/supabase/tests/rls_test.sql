@@ -189,6 +189,30 @@ select pg_temp.as_user(:andre);
 select pg_temp.fails($$select public.respond_join_request('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-0000000000fe', true)$$, 'pedido já respondido não existe mais');
 update public.ministries set join_requires_approval = false where id = :ministry;
 
+-- ===== sugestões e novidades
+reset role;
+insert into public.app_admins (profile_id) values (:marcos);
+select pg_temp.as_user(:ana);
+insert into public.feature_suggestions (title, details) values ('Metrônomo no ensaio', 'Tocar o BPM da música');
+select pg_temp.check((select count(*) from public.feature_suggestions) = 1, 'pessoa vê a própria sugestão');
+select pg_temp.fails($$insert into public.feature_suggestions (title, status) values ('Furar a fila', 'done')$$, 'não cria sugestão já adotada');
+select pg_temp.fails($$insert into public.feature_suggestions (title, profile_id) values ('Em nome de outro', '00000000-0000-4000-8000-0000000000a5')$$, 'não sugere em nome de outro');
+select pg_temp.fails($$select public.admin_list_suggestions()$$, 'membro não lista todas as sugestões');
+select pg_temp.fails($$select public.adopt_suggestion((select id from public.feature_suggestions limit 1), 'x x', 'y')$$, 'membro não adota sugestão');
+update public.feature_suggestions set status = 'done';
+select pg_temp.check((select status from public.feature_suggestions limit 1) = 'new', 'membro não muda o status');
+select pg_temp.check((select count(*) from public.app_updates) >= 4, 'todos veem as novidades');
+select pg_temp.fails($$insert into public.app_updates (title, body) values ('Falsa', 'x')$$, 'membro não publica novidade');
+select pg_temp.as_user(:lucas);
+select pg_temp.check((select count(*) from public.feature_suggestions) = 0, 'ninguém vê a sugestão dos outros');
+select pg_temp.as_user(:marcos);
+select pg_temp.check((select author_name from public.admin_list_suggestions() where title = 'Metrônomo no ensaio') is not null, 'admin do app vê sugestões com autor');
+select public.adopt_suggestion((select id from public.feature_suggestions where title = 'Metrônomo no ensaio'), 'Metrônomo', 'Agora o ensaio tem metrônomo.');
+select pg_temp.check(exists (select 1 from public.app_updates where suggestion_id is not null), 'adotar publica a novidade');
+select pg_temp.as_user(:ana);
+select pg_temp.check((select status from public.feature_suggestions limit 1) = 'done', 'autor vê a sugestão adotada');
+select pg_temp.check(exists (select 1 from public.notifications where kind = 'suggestion'), 'autor recebe aviso');
+
 -- ===== excluir conta
 select pg_temp.as_user(:andre);
 select public.delete_my_account();

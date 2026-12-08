@@ -1,10 +1,10 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { Bell, BellRing, Church, Clock, Guitar, HelpCircle, LogOut, MessageCircle, Moon, Music, Pencil, Settings, ShieldCheck, Trash2, User, UserPlus } from 'lucide-react-native';
+import { Bell, BellRing, Church, Clock, Guitar, HelpCircle, Lightbulb, LogOut, MessageCircle, Moon, Music, Pencil, Settings, ShieldCheck, Sparkles, Trash2, User, UserPlus } from 'lucide-react-native';
 import { useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 
-import { api, useJoinRequests, useMe } from '@/api';
+import { api, useAppUpdates, useJoinRequests, useMe } from '@/api';
 import { Avatar, HeroCard, IconButton, ListGroup, ListRow, Screen, SectionHeader, Sheet, Switch, Text } from '@/components/ui';
 import { askPermission, sendTestNotification } from '@/lib/notifications';
 import { REMINDER_OPTIONS, reminderLabel } from '@/lib/reminders';
@@ -18,6 +18,9 @@ export default function SettingsScreen() {
   const [sheet, setSheet] = useState<'reminder' | 'notation' | 'about' | null>(null);
   const leader = canManage(me.role);
   const joinRequests = useJoinRequests(me.ministry.id, leader);
+  const updates = useAppUpdates();
+  const newest = updates.data?.[0]?.createdAt;
+  const hasNews = !!newest && (!prefs.lastSeenUpdateAt || newest > prefs.lastSeenUpdateAt);
 
   const toggleNotif = async (on: boolean, set: (v: boolean) => void) => {
     set(on);
@@ -140,6 +143,12 @@ export default function SettingsScreen() {
       <ListGroup>
         <ListRow icon={UserPlus} title="Convidar membros" value={joinRequests.data?.length ? `${joinRequests.data.length} pedido${joinRequests.data.length > 1 ? 's' : ''}` : undefined} onPress={() => router.push('/configuracoes/convidar')} />
         <ListRow icon={ShieldCheck} accent="blue" title="Permissões da equipe" value={leader ? undefined : 'Somente líderes'} onPress={() => router.push('/configuracoes/permissoes')} />
+      </ListGroup>
+
+      <SectionHeader variant="overline" title="Novidades e ideias" style={{ marginTop: 20, marginBottom: 8, marginLeft: 4 }} />
+      <ListGroup>
+        <ListRow icon={Sparkles} title="Novidades do app" subtitle="O que entrou recentemente" value={hasNews ? 'Novo' : undefined} onPress={() => router.push('/configuracoes/novidades')} />
+        <ListRow icon={Lightbulb} accent="amber" title="Sugerir uma função" subtitle="Sua ideia pode entrar no app" onPress={() => router.push('/configuracoes/sugestoes')} />
       </ListGroup>
 
       <SectionHeader variant="overline" title="Ajuda" style={{ marginTop: 20, marginBottom: 8, marginLeft: 4 }} />

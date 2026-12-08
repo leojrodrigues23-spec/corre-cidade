@@ -19,6 +19,9 @@ type PreferencesState = {
   activeMinistryId: string | null;
   /** Já viu a apresentação do primeiro acesso. */
   seenIntro: boolean;
+  /** Data da última novidade vista (para o selo "Novo"). */
+  lastSeenUpdateAt: string | null;
+  setLastSeenUpdateAt: (v: string | null) => void;
   setSeenIntro: (v: boolean) => void;
   setActiveMinistry: (id: string | null) => void;
   setTheme: (theme: ThemePreference) => void;
@@ -47,6 +50,8 @@ export const usePreferences = create<PreferencesState>()(
       reminderMinutes: 24 * 60,
       activeMinistryId: null,
       seenIntro: false,
+      lastSeenUpdateAt: null,
+      setLastSeenUpdateAt: (lastSeenUpdateAt) => set({ lastSeenUpdateAt }),
       setSeenIntro: (seenIntro) => set({ seenIntro }),
       setActiveMinistry: (activeMinistryId) => set({ activeMinistryId }),
       setTheme: (theme) => set({ theme }),

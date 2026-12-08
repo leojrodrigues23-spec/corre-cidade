@@ -12,7 +12,18 @@ export default function MyRolesScreen() {
   const me = useMe();
   const update = useUpdateMyInstruments(me.ministry.id);
   const [selected, setSelected] = useState<string[]>(me.instruments);
-  const toggle = (i: string) => setSelected((s) => (s.includes(i) ? s.filter((x) => x !== i) : [...s, i]));
+  // Salva a cada toque (antes era preciso tocar em Salvar e era fácil sair sem salvar)
+  const toggle = (i: string) => {
+    const prev = selected;
+    const next = prev.includes(i) ? prev.filter((x) => x !== i) : [...prev, i];
+    setSelected(next);
+    update.mutate(next, {
+      onError: () => {
+        setSelected(prev);
+        Alert.alert('Não foi possível salvar', 'Verifique a internet e tente de novo.');
+      },
+    });
+  };
   return (
     <Screen>
       <StackHeader title="Funções e instrumentos" />
@@ -24,12 +35,10 @@ export default function MyRolesScreen() {
           <Chip key={i} label={i} selected={selected.includes(i)} onPress={() => toggle(i)} />
         ))}
       </View>
-      <Button
-        label="Salvar"
-        fullWidth
-        loading={update.isPending}
-        onPress={() => update.mutate(selected, { onSuccess: () => router.back(), onError: () => Alert.alert('Não foi possível salvar', 'Tente novamente.') })}
-      />
+      <Text variant="caption" color="textMuted" align="center">
+        {update.isPending ? 'Salvando…' : 'As alterações são salvas automaticamente.'}
+      </Text>
+      <Button label="Pronto" variant="soft" fullWidth style={{ marginTop: 12 }} onPress={() => router.back()} />
     </Screen>
   );
 }

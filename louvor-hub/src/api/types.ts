@@ -1,5 +1,8 @@
 import type {
   AppNotification,
+  AppUpdate,
+  FeatureSuggestion,
+  SuggestionStatus,
   JoinRequest,
   JoinResult,
   PendingJoin,
@@ -78,6 +81,18 @@ export interface Backend {
   setJoinRequiresApproval(ministryId: string, value: boolean): Promise<void>;
   /** Gera um código novo; o antigo deixa de funcionar. */
   rotateInviteCode(ministryId: string): Promise<string>;
+
+  // Sugestões de funções e novidades do app
+  listMySuggestions(): Promise<FeatureSuggestion[]>;
+  createSuggestion(title: string, details: string | null): Promise<void>;
+  deleteSuggestion(id: string): Promise<void>;
+  listAppUpdates(): Promise<AppUpdate[]>;
+  /** Dono do Louvor Hub (não é o admin de um ministério). */
+  isAppAdmin(): Promise<boolean>;
+  adminListSuggestions(): Promise<FeatureSuggestion[]>;
+  setSuggestionStatus(id: string, status: SuggestionStatus, note?: string | null): Promise<void>;
+  /** Marca como adotada e publica a novidade. */
+  adoptSuggestion(id: string, title: string, body: string): Promise<void>;
   /** Cria um ministério; quem cria vira administrador. */
   createMinistry(church: string, shortName: string): Promise<Ministry>;
   signOut(): Promise<void>;

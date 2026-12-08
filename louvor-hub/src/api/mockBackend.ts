@@ -3,7 +3,7 @@
  * (ou quando EXPO_PUBLIC_USE_MOCK=1). Simula latência e eventos em tempo real.
  */
 import * as mock from '@/data/mock';
-import type { AppNotification, Message, PresenceStatus, Rehearsal, Song } from '@/types/models';
+import type { AppNotification, AppUpdate, FeatureSuggestion, Message, PresenceStatus, Rehearsal, Song } from '@/types/models';
 
 import type { Backend, ChatEvent, NewMessage, NewRehearsal, RosterItem, SetlistItem, SongInput } from './types';
 
@@ -21,6 +21,13 @@ const db = {
   rehearsalRoles: clone(mock.rehearsalRoles),
   messages: clone(mock.messages),
   // pedido de exemplo para o líder ver a tela de aprovação
+  suggestions: [
+    { id: 'sg-1', title: 'Metrônomo no ensaio', details: 'Tocar o BPM da música enquanto a banda ensaia.', status: 'planned', adminNote: null, createdAt: new Date(Date.now() - 3 * 86_400_000).toISOString() },
+  ] as FeatureSuggestion[],
+  updates: [
+    { id: 'up-1', title: 'Sugestões de funções', body: 'Tem uma ideia para o app? Envie em Perfil → Sugerir uma função. Quando ela for adicionada, aparece aqui.', fromSuggestion: false, createdAt: new Date().toISOString() },
+    { id: 'up-2', title: 'Convite por link', body: 'O líder manda um link pelo WhatsApp e a pessoa já entra na equipe ao criar a conta.', fromSuggestion: false, createdAt: new Date(Date.now() - 86_400_000).toISOString() },
+  ] as AppUpdate[],
   joinRequests: [{ ministryId: mock.ministries[0].id, profileId: 'p-pedido', fullName: 'Rafael Souza', avatarUrl: null as string | null, createdAt: new Date().toISOString() }],
 };
 
@@ -124,6 +131,49 @@ export const mockBackend: Backend = {
   async setJoinRequiresApproval(ministryId, value) {
     await wait();
     (db.ministries.find((m) => m.id === ministryId) ?? notFound('Ministério')).joinRequiresApproval = value;
+  },
+
+  async listMySuggestions() {
+    await wait();
+    return clone(db.suggestions);
+  },
+
+  async createSuggestion(title, details) {
+    await wait(300);
+    db.suggestions.unshift({ id: uid('sg'), title: title.trim(), details: details?.trim() || null, status: 'new', adminNote: null, createdAt: new Date().toISOString() });
+  },
+
+  async deleteSuggestion(id) {
+    await wait();
+    db.suggestions = db.suggestions.filter((s) => s.id !== id);
+  },
+
+  async listAppUpdates() {
+    await wait();
+    return clone(db.updates);
+  },
+
+  async isAppAdmin() {
+    return true; // na demonstração dá para ver a área do administrador do app
+  },
+
+  async adminListSuggestions() {
+    await wait();
+    return clone(db.suggestions.map((s) => ({ ...s, authorName: 'Marcos Silva', church: 'IB Nova Vida' })));
+  },
+
+  async setSuggestionStatus(id, status, note) {
+    await wait();
+    const s = db.suggestions.find((x) => x.id === id) ?? notFound('Sugestão');
+    s.status = status;
+    s.adminNote = note?.trim() || null;
+  },
+
+  async adoptSuggestion(id, title, body) {
+    await wait();
+    const s = db.suggestions.find((x) => x.id === id) ?? notFound('Sugestão');
+    s.status = 'done';
+    db.updates.unshift({ id: uid('up'), title, body, fromSuggestion: true, createdAt: new Date().toISOString() });
   },
 
   async rotateInviteCode(ministryId) {

@@ -10,6 +10,7 @@ import { requireSupabase } from '@/lib/supabase';
 import { useAuth } from '@/store/auth';
 import { usePreferences } from '@/store/preferences';
 import type {
+  FeatureSuggestion,
   MemberRole,
   Message,
   Ministry,
@@ -45,6 +46,15 @@ const toProfile = (r: Row): Profile => ({
   color: r.color,
   title: r.title,
 });
+const toSuggestion = (r: Row): FeatureSuggestion => ({
+  id: r.id,
+  title: r.title,
+  details: r.details,
+  status: r.status,
+  adminNote: r.admin_note,
+  createdAt: r.created_at,
+});
+
 const toMinistry = (r: Row): Ministry => ({
   id: r.id,
   name: r.name,
@@ -253,6 +263,42 @@ export const supabaseBackend: Backend = {
 
   async rotateInviteCode(ministryId) {
     return unwrap(await sb().rpc('rotate_invite_code', { p_ministry: ministryId })) as string;
+  },
+
+  // ------------------------------------------------------------ sugestões / novidades
+  async listMySuggestions() {
+    const rows = unwrap(await sb().from('feature_suggestions').select('*').eq('profile_id', myId()).order('created_at', { ascending: false })) as Row[];
+    return rows.map(toSuggestion);
+  },
+
+  async createSuggestion(title, details) {
+    unwrap(await sb().from('feature_suggestions').insert({ title: title.trim(), details: details?.trim() || null, profile_id: myId() }), 'Não foi possível enviar a sugestão.');
+  },
+
+  async deleteSuggestion(id) {
+    unwrap(await sb().from('feature_suggestions').delete().eq('id', id));
+  },
+
+  async listAppUpdates() {
+    const rows = unwrap(await sb().from('app_updates').select('*').order('created_at', { ascending: false }).limit(50)) as Row[];
+    return rows.map((r) => ({ id: r.id, title: r.title, body: r.body, fromSuggestion: !!r.suggestion_id, createdAt: r.created_at }));
+  },
+
+  async isAppAdmin() {
+    return !!unwrap(await sb().rpc('is_app_admin'));
+  },
+
+  async adminListSuggestions() {
+    const rows = unwrap(await sb().rpc('admin_list_suggestions')) as Row[];
+    return rows.map((r) => ({ ...toSuggestion(r), authorName: r.author_name, church: r.church }));
+  },
+
+  async setSuggestionStatus(id, status, note) {
+    unwrap(await sb().from('feature_suggestions').update({ status, admin_note: note?.trim() || null }).eq('id', id));
+  },
+
+  async adoptSuggestion(id, title, body) {
+    unwrap(await sb().rpc('adopt_suggestion', { p_id: id, p_title: title, p_body: body }));
   },
 
   async createMinistry(church, shortName) {

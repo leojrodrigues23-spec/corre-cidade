@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Bell, CalendarPlus, CheckCheck, Clock, MessageCircle, PartyPopper, UserPlus, Users, type LucideIcon } from 'lucide-react-native';
+import { Bell, CalendarPlus, CheckCheck, Clock, Lightbulb, MessageCircle, PartyPopper, UserPlus, Users, type LucideIcon } from 'lucide-react-native';
 import { useEffect } from 'react';
 import { RefreshControl, View } from 'react-native';
 
@@ -18,6 +18,7 @@ const KIND: Record<NotificationKind, { icon: LucideIcon; accent: AccentName }> =
   chat: { icon: MessageCircle, accent: 'cyan' },
   join_request: { icon: UserPlus, accent: 'blue' },
   join_approved: { icon: PartyPopper, accent: 'green' },
+  suggestion: { icon: Lightbulb, accent: 'amber' },
 };
 
 function Item({ n, now, onPress }: { n: AppNotification; now: number; onPress: () => void }) {

@@ -3,6 +3,7 @@ import {
   CalendarDays,
   Download,
   Home,
+  Lightbulb,
   MessageCircle,
   Music,
   ShieldCheck,
@@ -41,6 +42,7 @@ export const INTRO_SLIDES: IntroSlide[] = [
   { icon: Users, accent: 'pink', title: 'Confirme sua presença', text: 'Quando te escalarem você recebe um aviso. Abra o ensaio, vá em Escala e toque em Confirmar ou Recusar.' },
   { icon: Music, accent: 'green', title: 'Cifras no seu tom', text: 'No Repertório, abra uma música e toque em Transpor Tom. Dá para aumentar a letra e usar Dó-Ré-Mi.' },
   { icon: MessageCircle, accent: 'cyan', title: 'Chat do ensaio', text: 'Cada ensaio tem o seu chat. Segure o microfone para mandar áudio, ou envie foto do repertório impresso.' },
+  { icon: Lightbulb, accent: 'amber', title: 'Sua ideia pode virar função', text: 'Sentiu falta de alguma coisa? Envie sua ideia em Perfil → Sugerir uma função. Quando ela entrar no app, aparece em Novidades e você recebe um aviso.' },
   { icon: ShieldCheck, accent: 'blue', title: 'Você organiza a equipe', text: 'Como líder, você cria ensaios (botão +), monta o setlist, escala a banda e cadastra músicas. Convide a equipe em Perfil → Convidar membros.', leaderOnly: true },
 ];
 
@@ -133,6 +135,17 @@ export const GUIDE: GuideSection[] = [
       'Em Perfil → Convidar membros, compartilhe o link pelo WhatsApp.',
       'Escolha se quem usa o link entra direto ou precisa da sua aprovação. Os pedidos aparecem na mesma tela.',
       'Em Permissões da equipe, defina quem é líder (pode organizar ensaios e escalas).',
+    ],
+  },
+  {
+    icon: Lightbulb,
+    accent: 'amber',
+    title: 'Sugestões e novidades',
+    steps: [
+      'Tem uma ideia para o app? Vá em Perfil → Sugerir uma função, escreva a ideia e toque em Enviar.',
+      'Acompanhe o andamento em Minhas sugestões: Recebida, Nos planos ou Adicionada ao app.',
+      'Você recebe um aviso quando sua ideia muda de situação.',
+      'Em Perfil → Novidades do app ficam as funções que entraram recentemente. O selo "Novo" mostra o que você ainda não viu.',
     ],
   },
   {

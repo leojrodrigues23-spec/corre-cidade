@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { MemberRole, Message, PresenceStatus, RehearsalSong, RoleKey } from '@/types/models';
+import type { MemberRole, Message, PresenceStatus, RehearsalSong, RoleKey, SuggestionStatus } from '@/types/models';
 
 import { api } from './client';
 import type { NewMessage, NewRehearsal, SetlistItem, SongInput } from './types';
@@ -19,6 +19,10 @@ export const qk = {
   notificationSettings: ['notification-settings'] as const,
   joinRequests: (m: string) => ['join-requests', m] as const,
   myJoinRequests: ['my-join-requests'] as const,
+  mySuggestions: ['my-suggestions'] as const,
+  allSuggestions: ['all-suggestions'] as const,
+  appUpdates: ['app-updates'] as const,
+  isAppAdmin: ['is-app-admin'] as const,
 };
 
 // ---------------------------------------------------------------- sessão
@@ -255,4 +259,39 @@ export function useMarkNotificationsRead() {
     mutationFn: (ids?: string[]) => api.markNotificationsRead(ids),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.notifications }),
   });
+}
+
+// ---------------------------------------------------------------- sugestões e novidades
+export const useMySuggestions = () => useQuery({ queryKey: qk.mySuggestions, queryFn: () => api.listMySuggestions() });
+export const useAppUpdates = () => useQuery({ queryKey: qk.appUpdates, queryFn: () => api.listAppUpdates(), staleTime: 5 * 60_000 });
+export const useIsAppAdmin = () => useQuery({ queryKey: qk.isAppAdmin, queryFn: () => api.isAppAdmin(), staleTime: Infinity });
+export const useAllSuggestions = (enabled: boolean) =>
+  useQuery({ queryKey: qk.allSuggestions, queryFn: () => api.adminListSuggestions(), enabled });
+
+export function useSuggestionActions() {
+  const qc = useQueryClient();
+  const refresh = () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: qk.mySuggestions }),
+      qc.invalidateQueries({ queryKey: qk.allSuggestions }),
+      qc.invalidateQueries({ queryKey: qk.appUpdates }),
+    ]);
+  return {
+    create: useMutation({
+      mutationFn: (v: { title: string; details: string | null }) => api.createSuggestion(v.title, v.details),
+      meta: { errorTitle: 'Não foi possível enviar' },
+      onSuccess: refresh,
+    }),
+    remove: useMutation({ mutationFn: (id: string) => api.deleteSuggestion(id), meta: { errorTitle: 'Não foi possível apagar' }, onSettled: refresh }),
+    setStatus: useMutation({
+      mutationFn: (v: { id: string; status: SuggestionStatus; note?: string | null }) => api.setSuggestionStatus(v.id, v.status, v.note),
+      meta: { errorTitle: 'Não foi possível atualizar' },
+      onSettled: refresh,
+    }),
+    adopt: useMutation({
+      mutationFn: (v: { id: string; title: string; body: string }) => api.adoptSuggestion(v.id, v.title, v.body),
+      meta: { errorTitle: 'Não foi possível publicar' },
+      onSettled: refresh,
+    }),
+  };
 }

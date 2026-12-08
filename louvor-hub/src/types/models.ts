@@ -18,6 +18,20 @@ export type Ministry = {
 export type JoinRequest = { profileId: string; fullName: string; avatarUrl: string | null; createdAt: string };
 /** Meu pedido aguardando aprovação. */
 export type PendingJoin = { ministryId: string; church: string; name: string; createdAt: string };
+export type SuggestionStatus = 'new' | 'planned' | 'done' | 'declined';
+export type FeatureSuggestion = {
+  id: string;
+  title: string;
+  details: string | null;
+  status: SuggestionStatus;
+  adminNote: string | null;
+  createdAt: string;
+  /** Só na lista do administrador do app. */
+  authorName?: string | null;
+  church?: string | null;
+};
+/** Novidade publicada no app (pode ter vindo de uma sugestão). */
+export type AppUpdate = { id: string; title: string; body: string; fromSuggestion: boolean; createdAt: string };
 export type JoinResult = { status: 'joined' | 'pending'; ministryId: string; church: string; name: string };
 
 export type Profile = {
@@ -103,7 +117,7 @@ export type Message = {
   readBy: string[];
 };
 
-export type NotificationKind = 'new_rehearsal' | 'scheduled' | 'reminder' | 'chat' | 'join_request' | 'join_approved';
+export type NotificationKind = 'new_rehearsal' | 'scheduled' | 'reminder' | 'chat' | 'join_request' | 'join_approved' | 'suggestion';
 
 export type AppNotification = {
   id: string;
