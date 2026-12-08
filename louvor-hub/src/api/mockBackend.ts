@@ -435,7 +435,7 @@ export const mockBackend: Backend = {
   async uploadSongAudio(song, localUri) {
     await wait();
     const s = db.songs.find((x) => x.id === song.id) ?? notFound('Música');
-    Object.assign(s, { audioPath: localUri, audioOffsetMs: 0 });
+    Object.assign(s, { audioPath: localUri, audioOffsetMs: 0, beatMap: null });
     return clone(s);
   },
 
@@ -449,6 +449,11 @@ export const mockBackend: Backend = {
   async setSongAudioOffset(songId, ms) {
     const s = db.songs.find((x) => x.id === songId) ?? notFound('Música');
     s.audioOffsetMs = Math.round(ms);
+  },
+
+  async saveBeatMap(songId, map) {
+    const s = db.songs.find((x) => x.id === songId) ?? notFound('Música');
+    s.beatMap = map;
   },
 
   async listMessages(rehearsalId) {

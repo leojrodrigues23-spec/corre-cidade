@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { SongDisplayMode } from '@/lib/chords/display';
+import { DEFAULT_TUNER, type TunerSelection } from '@/lib/tuner/instruments';
 
 export type ChordNotation = 'letters' | 'solfege';
 export type ThemePreference = 'light' | 'dark';
@@ -35,6 +36,16 @@ type PreferencesState = {
   metronomeBeats: number;
   /** Metrônomo: volume do clique (0–1). */
   metronomeVolume: number;
+  /** Afinador: instrumento, número de cordas e afinação escolhidos. */
+  tuner: TunerSelection;
+  /** Afinador: frequência do Lá (A4) de referência. */
+  tunerA4: number;
+  /** Metrônomo (ferramenta): último andamento e subdivisão usados. */
+  toolBpm: number;
+  toolSubdivision: number;
+  setTuner: (patch: Partial<TunerSelection>) => void;
+  setTunerA4: (hz: number) => void;
+  setToolMetronome: (patch: Partial<Pick<PreferencesState, 'toolBpm' | 'toolSubdivision'>>) => void;
   setSongDisplay: (instrument: string, mode: SongDisplayMode) => void;
   setSongViewAs: (instrument: string | null) => void;
   setShowSectionLabels: (on: boolean) => void;
@@ -76,6 +87,13 @@ export const usePreferences = create<PreferencesState>()(
       metronomeAccent: true,
       metronomeBeats: 4,
       metronomeVolume: 0.8,
+      tuner: DEFAULT_TUNER,
+      tunerA4: 440,
+      toolBpm: 100,
+      toolSubdivision: 1,
+      setTuner: (patch) => set((s) => ({ tuner: { ...s.tuner, ...patch } })),
+      setTunerA4: (hz) => set({ tunerA4: Math.max(415, Math.min(466, Math.round(hz))) }),
+      setToolMetronome: (patch) => set(patch),
       setSongDisplay: (instrument, mode) => set((s) => ({ songDisplayByInstrument: { ...s.songDisplayByInstrument, [instrument]: mode } })),
       setSongViewAs: (songViewAs) => set({ songViewAs }),
       setShowSectionLabels: (showSectionLabels) => set({ showSectionLabels }),

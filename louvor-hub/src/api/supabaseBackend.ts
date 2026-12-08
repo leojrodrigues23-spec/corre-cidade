@@ -105,6 +105,7 @@ const toSong = (r: Row): Song => ({
   chartUrl: r.chart_url ?? null,
   audioPath: r.audio_path ?? null,
   audioOffsetMs: r.audio_offset_ms ?? 0,
+  beatMap: r.beat_map ?? null,
   durationSec: r.duration_sec,
   chordpro: r.chordpro,
   timesPlayed: r.times_played,
@@ -596,6 +597,10 @@ export const supabaseBackend: Backend = {
 
   async setSongAudioOffset(songId, ms) {
     unwrap(await sb().from('songs').update({ audio_offset_ms: Math.max(0, Math.min(60000, Math.round(ms))) }).eq('id', songId));
+  },
+
+  async saveBeatMap(songId, map) {
+    unwrap(await sb().from('songs').update({ beat_map: map }).eq('id', songId));
   },
 
   // ------------------------------------------------------------ chat

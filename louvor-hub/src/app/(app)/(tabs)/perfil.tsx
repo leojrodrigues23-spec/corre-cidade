@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { Bell, BellRing, Church, Clock, Eye, Guitar, HelpCircle, Lightbulb, LogOut, MessageCircle, Moon, Music, Pencil, Settings, ShieldCheck, Sparkles, Trash2, User, UserPlus, Users } from 'lucide-react-native';
+import { AudioWaveform, Bell, BellRing, Church, Clock, Eye, Guitar, HelpCircle, Lightbulb, LogOut, MessageCircle, Moon, Music, Pencil, Settings, ShieldCheck, Sparkles, Trash2, User, UserPlus, Users } from 'lucide-react-native';
 import { useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 
@@ -128,6 +128,7 @@ export default function SettingsScreen() {
           right={<Switch value={prefs.chatNotifications} onValueChange={(v) => toggleNotif(v, prefs.setChatNotifications)} accessibilityLabel="Notificações do chat" />}
         />
         <ListRow icon={Clock} accent="amber" title="Lembrete antes do ensaio" value={reminderLabel(prefs.reminderMinutes)} onPress={() => setSheet('reminder')} />
+        <ListRow icon={AudioWaveform} accent="green" title="Afinador e metrônomo" subtitle="Ferramentas para afinar e treinar o tempo" onPress={() => router.push('/ferramentas')} />
         <ListRow icon={Eye} accent="pink" title="Como as músicas aparecem" subtitle="Só letra para vocal, cifra, metrônomo" onPress={() => router.push('/configuracoes/exibicao')} />
         <ListRow icon={Music} accent="green" title="Notação dos acordes" value={prefs.chordNotation === 'letters' ? 'C D E' : 'Dó Ré Mi'} onPress={() => setSheet('notation')} />
         <ListRow

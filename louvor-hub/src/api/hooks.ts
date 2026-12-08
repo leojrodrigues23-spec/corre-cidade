@@ -1,3 +1,4 @@
+import type { BeatMap } from '@/lib/beatTracker';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { MemberRole, Message, PendingMemberInput, PresenceStatus, RehearsalSong, RoleKey, SlotAssignee, Song, SuggestionStatus } from '@/types/models';
@@ -275,6 +276,14 @@ export function useSongAudioActions(song: Song | undefined) {
   return {
     upload: useMutation({ mutationFn: (uri: string) => api.uploadSongAudio(song!, uri), onSuccess: done, meta: { errorTitle: 'Não foi possível enviar o áudio' } }),
     remove: useMutation({ mutationFn: () => api.removeSongAudio(song!), onSuccess: done, meta: { errorTitle: 'Não foi possível remover o áudio' } }),
+    beatMap: useMutation({
+      mutationFn: (map: BeatMap | null) => api.saveBeatMap(song!.id, map),
+      onSuccess: (_, map) => {
+        if (!song) return;
+        const cur = qc.getQueryData<Song>(qk.song(song.id)) ?? song;
+        qc.setQueryData(qk.song(song.id), { ...cur, beatMap: map });
+      },
+    }),
     offset: useMutation({
       mutationFn: (ms: number) => api.setSongAudioOffset(song!.id, ms),
       onSuccess: (_, ms) => song && qc.setQueryData(qk.song(song.id), { ...song, audioOffsetMs: Math.round(ms) }),

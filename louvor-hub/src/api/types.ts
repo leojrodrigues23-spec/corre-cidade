@@ -1,3 +1,4 @@
+import type { BeatMap } from '@/lib/beatTracker';
 import type {
   AppNotification,
   AppUpdate,
@@ -146,6 +147,7 @@ export interface Backend {
   uploadSongAudio(song: Song, localUri: string): Promise<Song>;
   removeSongAudio(song: Song): Promise<Song>;
   setSongAudioOffset(songId: string, ms: number): Promise<void>;
+  saveBeatMap(songId: string, map: BeatMap | null): Promise<void>;
 
   listMessages(rehearsalId: string): Promise<Message[]>;
   /** Mensagens não lidas por mim em todos os chats do ministério. */

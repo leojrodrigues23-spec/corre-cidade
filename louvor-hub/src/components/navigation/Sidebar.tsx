@@ -1,5 +1,5 @@
 import { router, usePathname, type Href } from 'expo-router';
-import { CalendarDays, Eye, House, MessageCircle, Music, Sparkles, User, Users, type LucideIcon } from 'lucide-react-native';
+import { AudioWaveform, CalendarDays, Eye, House, MessageCircle, Metronome, Music, Sparkles, User, Users, type LucideIcon } from 'lucide-react-native';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { useMe, useUnreadCount } from '@/api';
@@ -23,6 +23,10 @@ const SHORTCUTS: Item[] = [
   { key: 'integrantes', label: 'Integrantes', icon: Users, href: '/configuracoes/integrantes', match: (p) => p.startsWith('/configuracoes/integrante') },
   { key: 'exibicao', label: 'Exibição das músicas', icon: Eye, href: '/configuracoes/exibicao', match: (p) => p.startsWith('/configuracoes/exibicao') },
   { key: 'novidades', label: 'Novidades', icon: Sparkles, href: '/configuracoes/novidades', match: (p) => p.startsWith('/configuracoes/novidades') },
+];
+const TOOLS: Item[] = [
+  { key: 'afinador', label: 'Afinador', icon: AudioWaveform, href: '/ferramentas/afinador', match: (p) => p.startsWith('/ferramentas/afinador') },
+  { key: 'metronomo', label: 'Metrônomo', icon: Metronome, href: '/ferramentas/metronomo', match: (p) => p.startsWith('/ferramentas/metronomo') },
 ];
 const SHORTCUT_PATHS = ['/configuracoes/integrante', '/configuracoes/exibicao', '/configuracoes/novidades'];
 
@@ -89,6 +93,10 @@ export function Sidebar() {
           ATALHOS
         </Text>
         {SHORTCUTS.map((i) => row(i))}
+        <Text variant="overline" color="textMuted" style={{ marginTop: 22, marginBottom: 6, marginLeft: 12 }}>
+          FERRAMENTAS
+        </Text>
+        {TOOLS.map((i) => row(i))}
         <View style={{ flex: 1 }} />
         <Pressable
           onPress={() => go('/perfil')}

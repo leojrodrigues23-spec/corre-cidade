@@ -1,3 +1,5 @@
+import type { BeatMap } from '@/lib/beatTracker';
+
 /** Modelos de domínio (espelham as tabelas do Supabase, em camelCase). */
 
 export type MemberRole = 'admin' | 'leader' | 'member';
@@ -92,6 +94,8 @@ export type Song = {
   audioPath?: string | null;
   /** Onde cai o 1º tempo no áudio, em ms (alinha o metrônomo). */
   audioOffsetMs?: number;
+  /** Batidas detectadas no áudio (o metrônomo segue a gravação). */
+  beatMap?: BeatMap | null;
   durationSec: number | null;
   chordpro: string;
   timesPlayed: number;

@@ -6,6 +6,7 @@ import { useMe, useRehearsals, useUnreadNotifications } from '@/api';
 import { Logo } from '@/components/brand/Logo';
 import { NextRehearsalCard } from '@/components/rehearsal/NextRehearsalCard';
 import { RehearsalListItem } from '@/components/rehearsal/RehearsalListItem';
+import { ToolCards } from '@/components/tools/ToolCards';
 import {
   Avatar,
   Card,
@@ -132,6 +133,10 @@ export default function HomeScreen() {
           Nenhum outro ensaio agendado.
         </Text>
       )}
+
+      {/* Ferramentas */}
+      <SectionHeader title="Ferramentas" style={{ marginTop: 26, marginBottom: 12 }} />
+      <ToolCards />
     </Screen>
   );
 }

@@ -43,7 +43,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "O Louvor Hub usa o microfone para gravar áudios no chat do ensaio."
+          "microphonePermission": "O Louvor Hub usa o microfone para gravar áudios no chat do ensaio e para o afinador."
         }
       ],
       [
