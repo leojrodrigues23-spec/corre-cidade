@@ -23,7 +23,12 @@
     },
     "web": {
       "output": "single",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/favicon.png",
+      "name": "Louvor Hub",
+      "shortName": "Louvor Hub",
+      "lang": "pt-BR",
+      "themeColor": "#7C3AED",
+      "backgroundColor": "#0F172A"
     },
     "plugins": [
       "expo-router",
