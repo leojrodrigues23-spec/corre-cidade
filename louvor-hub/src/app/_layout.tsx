@@ -17,6 +17,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useSession } from '@/api';
 import { UpdateBanner } from '@/components/UpdateBanner';
+import { WebFrame } from '@/components/WebFrame';
 import { ErrorState } from '@/components/ui';
 import { usePendingInvite } from '@/hooks/usePendingInvite';
 import { startAuthListener, useAuth } from '@/store/auth';
@@ -98,7 +99,9 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
-          <RootNavigator />
+          <WebFrame>
+            <RootNavigator />
+          </WebFrame>
         </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

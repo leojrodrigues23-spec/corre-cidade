@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { APP_MAX_WIDTH } from '@/lib/layout';
 import { useTheme } from '@/theme';
 
 import { KeyboardAware } from './KeyboardAware';
@@ -26,6 +27,9 @@ export function Sheet({ visible, onClose, title, children }: Props) {
             paddingTop: 10,
             paddingBottom: insets.bottom + 16,
             maxHeight: '88%',
+            width: '100%',
+            maxWidth: APP_MAX_WIDTH,
+            alignSelf: 'center',
           }}
         >
           <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: t.colors.border, marginBottom: 14 }} />

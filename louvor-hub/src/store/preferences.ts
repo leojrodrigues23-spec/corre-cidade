@@ -17,6 +17,9 @@ type PreferencesState = {
   reminderMinutes: number;
   /** Ministério ativo (usuário em vários ministérios). */
   activeMinistryId: string | null;
+  /** Já viu a apresentação do primeiro acesso. */
+  seenIntro: boolean;
+  setSeenIntro: (v: boolean) => void;
   setActiveMinistry: (id: string | null) => void;
   setTheme: (theme: ThemePreference) => void;
   setChordNotation: (n: ChordNotation) => void;
@@ -43,6 +46,8 @@ export const usePreferences = create<PreferencesState>()(
       pushToken: null,
       reminderMinutes: 24 * 60,
       activeMinistryId: null,
+      seenIntro: false,
+      setSeenIntro: (seenIntro) => set({ seenIntro }),
       setActiveMinistry: (activeMinistryId) => set({ activeMinistryId }),
       setTheme: (theme) => set({ theme }),
       setChordNotation: (chordNotation) => set({ chordNotation }),

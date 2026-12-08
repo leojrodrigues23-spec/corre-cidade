@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { Bell, BellRing, Church, Clock, Guitar, LogOut, MessageCircle, Moon, Music, Pencil, Settings, ShieldCheck, Trash2, User, UserPlus } from 'lucide-react-native';
+import { Bell, BellRing, Church, Clock, Guitar, HelpCircle, LogOut, MessageCircle, Moon, Music, Pencil, Settings, ShieldCheck, Trash2, User, UserPlus } from 'lucide-react-native';
 import { useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 
@@ -140,6 +140,11 @@ export default function SettingsScreen() {
       <ListGroup>
         <ListRow icon={UserPlus} title="Convidar membros" value={joinRequests.data?.length ? `${joinRequests.data.length} pedido${joinRequests.data.length > 1 ? 's' : ''}` : undefined} onPress={() => router.push('/configuracoes/convidar')} />
         <ListRow icon={ShieldCheck} accent="blue" title="Permissões da equipe" value={leader ? undefined : 'Somente líderes'} onPress={() => router.push('/configuracoes/permissoes')} />
+      </ListGroup>
+
+      <SectionHeader variant="overline" title="Ajuda" style={{ marginTop: 20, marginBottom: 8, marginLeft: 4 }} />
+      <ListGroup>
+        <ListRow icon={HelpCircle} accent="green" title="Como usar o app" subtitle="Passo a passo de cada parte" onPress={() => router.push('/configuracoes/tutorial')} />
       </ListGroup>
 
       <View style={{ marginTop: 20 }}>

@@ -5,6 +5,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { sendMagicLink, sendPasswordReset, signInWithPassword } from '@/api/auth';
+import { AppFeatures } from '@/components/brand/AppFeatures';
 import { AuthHero } from '@/components/brand/AuthHero';
 import { InviteNotice } from '@/components/brand/InviteNotice';
 import { GoogleButton, OrDivider } from '@/components/brand/GoogleButton';
@@ -119,6 +120,7 @@ export default function SignInScreen() {
               </Pressable>
             </Link>
           </View>
+          <AppFeatures />
         </View>
       </ScrollView>
     </KeyboardAware>
