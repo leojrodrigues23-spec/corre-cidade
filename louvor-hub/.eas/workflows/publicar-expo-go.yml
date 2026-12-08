@@ -31,7 +31,11 @@ jobs:
       - uses: eas/checkout
       - uses: eas/install_node_modules
       - name: Gerar versão web
-        run: npx expo export --platform web
+        # BUILD_ID identifica a versão; o app compara com /version.json para avisar "Nova versão disponível"
+        run: |
+          export EXPO_PUBLIC_BUILD_ID="$(date -u +%Y%m%d%H%M%S)"
+          npx expo export --platform web
+          echo "{\"build\":\"$EXPO_PUBLIC_BUILD_ID\"}" > dist/version.json
       - name: Publicar no EAS Hosting
         run: |
           npx eas-cli@latest deploy --non-interactive --prod --dev-domain louvor-hub \
