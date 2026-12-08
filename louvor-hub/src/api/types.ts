@@ -141,6 +141,11 @@ export interface Backend {
   listSongs(ministryId: string): Promise<Song[]>;
   getSong(id: string): Promise<Song>;
   saveSong(id: string | null, ministryId: string, input: SongInput): Promise<Song>;
+  /** Link temporário para tocar o áudio de referência. */
+  getSongAudioUrl(path: string): Promise<string | null>;
+  uploadSongAudio(song: Song, localUri: string): Promise<Song>;
+  removeSongAudio(song: Song): Promise<Song>;
+  setSongAudioOffset(songId: string, ms: number): Promise<void>;
 
   listMessages(rehearsalId: string): Promise<Message[]>;
   /** Mensagens não lidas por mim em todos os chats do ministério. */

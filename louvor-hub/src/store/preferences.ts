@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import type { SongDisplayMode } from '@/lib/chords/display';
+
 export type ChordNotation = 'letters' | 'solfege';
 export type ThemePreference = 'light' | 'dark';
 
@@ -21,6 +23,23 @@ type PreferencesState = {
   seenIntro: boolean;
   /** Data da última novidade vista (para o selo "Novo"). */
   lastSeenUpdateAt: string | null;
+  /** Como cada tipo de músico vê a música (ex.: Vocal → só a letra). */
+  songDisplayByInstrument: Record<string, SongDisplayMode>;
+  /** Ver as músicas como um instrumento específico (null = pelas minhas funções). */
+  songViewAs: string | null;
+  /** Mostra os nomes das partes (Refrão, Ponte…). */
+  showSectionLabels: boolean;
+  /** Metrônomo: acentua o 1º tempo do compasso. */
+  metronomeAccent: boolean;
+  /** Metrônomo: tempos por compasso. */
+  metronomeBeats: number;
+  /** Metrônomo: volume do clique (0–1). */
+  metronomeVolume: number;
+  setSongDisplay: (instrument: string, mode: SongDisplayMode) => void;
+  setSongViewAs: (instrument: string | null) => void;
+  setShowSectionLabels: (on: boolean) => void;
+  setMetronome: (patch: Partial<Pick<PreferencesState, 'metronomeAccent' | 'metronomeBeats' | 'metronomeVolume'>>) => void;
+  resetSongDisplay: () => void;
   setLastSeenUpdateAt: (v: string | null) => void;
   setSeenIntro: (v: boolean) => void;
   setActiveMinistry: (id: string | null) => void;
@@ -51,6 +70,17 @@ export const usePreferences = create<PreferencesState>()(
       activeMinistryId: null,
       seenIntro: false,
       lastSeenUpdateAt: null,
+      songDisplayByInstrument: {},
+      songViewAs: null,
+      showSectionLabels: true,
+      metronomeAccent: true,
+      metronomeBeats: 4,
+      metronomeVolume: 0.8,
+      setSongDisplay: (instrument, mode) => set((s) => ({ songDisplayByInstrument: { ...s.songDisplayByInstrument, [instrument]: mode } })),
+      setSongViewAs: (songViewAs) => set({ songViewAs }),
+      setShowSectionLabels: (showSectionLabels) => set({ showSectionLabels }),
+      setMetronome: (patch) => set(patch),
+      resetSongDisplay: () => set({ songDisplayByInstrument: {}, songViewAs: null, showSectionLabels: true }),
       setLastSeenUpdateAt: (lastSeenUpdateAt) => set({ lastSeenUpdateAt }),
       setSeenIntro: (seenIntro) => set({ seenIntro }),
       setActiveMinistry: (activeMinistryId) => set({ activeMinistryId }),

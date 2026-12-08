@@ -1,5 +1,10 @@
 import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { View } from 'react-native';
+
+import { Sidebar } from '@/components/navigation/Sidebar';
+import { useIsDesktop } from '@/hooks/useIsDesktop';
+import { CONTENT_MAX_WIDTH } from '@/lib/layout';
 
 import { useAppNotifications } from '@/hooks/useAppNotifications';
 import { usePreferences } from '@/store/preferences';
@@ -21,6 +26,7 @@ export default function AppLayout() {
   useAppNotifications();
   const prefsReady = usePreferencesReady();
   const seenIntro = usePreferences((s) => s.seenIntro);
+  const desktop = useIsDesktop();
 
   // Primeiro acesso: mostra a apresentação uma vez
   useEffect(() => {
@@ -29,12 +35,23 @@ export default function AppLayout() {
     return () => clearTimeout(id);
   }, [prefsReady, seenIntro]);
 
-  return (
+  const stack = (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.colors.background } }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="ensaio/[id]/adicionar" options={{ presentation: 'modal' }} />
       <Stack.Screen name="ensaio/novo" options={{ presentation: 'modal' }} />
       <Stack.Screen name="apresentacao" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
     </Stack>
+  );
+  if (!desktop) return stack;
+
+  // Computador: menu lateral fixo + conteúdo centralizado e largo
+  return (
+    <View style={{ flex: 1, flexDirection: 'row', backgroundColor: t.colors.background }}>
+      <Sidebar />
+      <View style={{ flex: 1, alignItems: 'center' }}>
+        <View style={{ flex: 1, width: '100%', maxWidth: CONTENT_MAX_WIDTH }}>{stack}</View>
+      </View>
+    </View>
   );
 }

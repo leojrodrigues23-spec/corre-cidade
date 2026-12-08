@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/ui';
 import { useUnreadCount } from '@/api';
+import { useIsDesktop } from '@/hooks/useIsDesktop';
 import { useTheme } from '@/theme';
 
 const TABS: Record<string, { label: string; icon: LucideIcon }> = {
@@ -20,6 +21,8 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const unread = useUnreadCount();
+  const desktop = useIsDesktop();
+  if (desktop) return null; // no computador a navegação fica no menu lateral
   return (
     <View
       style={{

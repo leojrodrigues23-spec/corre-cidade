@@ -428,6 +428,29 @@ export const mockBackend: Backend = {
     return clone(s);
   },
 
+  async getSongAudioUrl(path) {
+    return /^(https?|blob|file):/.test(path) ? path : null;
+  },
+
+  async uploadSongAudio(song, localUri) {
+    await wait();
+    const s = db.songs.find((x) => x.id === song.id) ?? notFound('Música');
+    Object.assign(s, { audioPath: localUri, audioOffsetMs: 0 });
+    return clone(s);
+  },
+
+  async removeSongAudio(song) {
+    await wait();
+    const s = db.songs.find((x) => x.id === song.id) ?? notFound('Música');
+    Object.assign(s, { audioPath: null, audioOffsetMs: 0 });
+    return clone(s);
+  },
+
+  async setSongAudioOffset(songId, ms) {
+    const s = db.songs.find((x) => x.id === songId) ?? notFound('Música');
+    s.audioOffsetMs = Math.round(ms);
+  },
+
   async listMessages(rehearsalId) {
     await wait();
     return clone(db.messages.filter((m) => m.rehearsalId === rehearsalId).sort((a, b) => a.createdAt.localeCompare(b.createdAt)));

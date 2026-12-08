@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { MemberRole, Message, PendingMemberInput, PresenceStatus, RehearsalSong, RoleKey, SlotAssignee, SuggestionStatus } from '@/types/models';
+import type { MemberRole, Message, PendingMemberInput, PresenceStatus, RehearsalSong, RoleKey, SlotAssignee, Song, SuggestionStatus } from '@/types/models';
 
 import { api } from './client';
 import type { NewMessage, NewRehearsal, SetlistItem, SongInput } from './types';
@@ -261,6 +261,26 @@ export function useSaveSong(ministryId: string) {
       qc.invalidateQueries({ queryKey: ['setlist'] });
     },
   });
+}
+
+export const useSongAudioUrl = (path: string | null | undefined) =>
+  useQuery({ queryKey: ['song-audio', path], queryFn: () => api.getSongAudioUrl(path!), enabled: !!path, staleTime: 5 * 60 * 60 * 1000 });
+
+export function useSongAudioActions(song: Song | undefined) {
+  const qc = useQueryClient();
+  const done = (s: Song) => {
+    qc.setQueryData(qk.song(s.id), s);
+    qc.invalidateQueries({ queryKey: qk.songs(s.ministryId) });
+  };
+  return {
+    upload: useMutation({ mutationFn: (uri: string) => api.uploadSongAudio(song!, uri), onSuccess: done, meta: { errorTitle: 'Não foi possível enviar o áudio' } }),
+    remove: useMutation({ mutationFn: () => api.removeSongAudio(song!), onSuccess: done, meta: { errorTitle: 'Não foi possível remover o áudio' } }),
+    offset: useMutation({
+      mutationFn: (ms: number) => api.setSongAudioOffset(song!.id, ms),
+      onSuccess: (_, ms) => song && qc.setQueryData(qk.song(song.id), { ...song, audioOffsetMs: Math.round(ms) }),
+      meta: { errorTitle: 'Não foi possível salvar o ajuste' },
+    }),
+  };
 }
 
 // ---------------------------------------------------------------- chat

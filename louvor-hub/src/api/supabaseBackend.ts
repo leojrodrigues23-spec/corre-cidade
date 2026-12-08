@@ -30,6 +30,7 @@ import type { Backend, ChatEvent, MemberWithProfile, NewMessage, RehearsalSummar
 type Row = Record<string, any>;
 
 const CHAT_BUCKET = 'chat-media';
+const SONG_AUDIO_BUCKET = 'song-audio';
 const AVATAR_BUCKET = 'avatars';
 const SIGNED_URL_TTL = 60 * 60 * 6;
 
@@ -102,6 +103,8 @@ const toSong = (r: Row): Song => ({
   category: r.category as SongCategory,
   youtubeUrl: r.youtube_url,
   chartUrl: r.chart_url ?? null,
+  audioPath: r.audio_path ?? null,
+  audioOffsetMs: r.audio_offset_ms ?? 0,
   durationSec: r.duration_sec,
   chordpro: r.chordpro,
   timesPlayed: r.times_played,
@@ -565,6 +568,34 @@ export const supabaseBackend: Backend = {
       ? await sb().from('songs').update(row).eq('id', id).select().single()
       : await sb().from('songs').insert({ ...row, ministry_id: ministryId, created_by: myId() }).select().single();
     return toSong(unwrap(res, 'Não foi possível salvar a música.'));
+  },
+
+  async getSongAudioUrl(path) {
+    if (/^(https?|blob|file):/.test(path)) return path;
+    const { data, error } = await sb().storage.from(SONG_AUDIO_BUCKET).createSignedUrl(path, 6 * 60 * 60);
+    if (error) throw toFriendlyError(error, 'Não foi possível abrir o áudio.');
+    return data?.signedUrl ?? null;
+  },
+
+  async uploadSongAudio(song, localUri) {
+    const { body, ext, contentType } = await readLocalFile(localUri, 'm4a');
+    const path = `${song.ministryId}/${song.id}/${uuid()}.${ext}`;
+    await uploadFile(SONG_AUDIO_BUCKET, path, body, contentType);
+    const res = await sb().from('songs').update({ audio_path: path, audio_offset_ms: 0 }).eq('id', song.id).select().single();
+    const updated = toSong(unwrap(res, 'Não foi possível salvar o áudio.'));
+    if (song.audioPath && song.audioPath !== path) await sb().storage.from(SONG_AUDIO_BUCKET).remove([song.audioPath]);
+    return updated;
+  },
+
+  async removeSongAudio(song) {
+    const res = await sb().from('songs').update({ audio_path: null, audio_offset_ms: 0 }).eq('id', song.id).select().single();
+    const updated = toSong(unwrap(res, 'Não foi possível remover o áudio.'));
+    if (song.audioPath) await sb().storage.from(SONG_AUDIO_BUCKET).remove([song.audioPath]);
+    return updated;
+  },
+
+  async setSongAudioOffset(songId, ms) {
+    unwrap(await sb().from('songs').update({ audio_offset_ms: Math.max(0, Math.min(60000, Math.round(ms))) }).eq('id', songId));
   },
 
   // ------------------------------------------------------------ chat

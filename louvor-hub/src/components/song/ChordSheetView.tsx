@@ -7,14 +7,14 @@ import { useTheme } from '@/theme';
 
 import { Text } from '@/components/ui';
 
-type Props = { sheet: ChordSheet; fontScale?: number; notation?: ChordNotation };
+type Props = { sheet: ChordSheet; fontScale?: number; notation?: ChordNotation; showLabels?: boolean };
 
 /**
  * Renderiza uma cifra parseada. Cada pedaço de texto vira uma coluna "acorde em cima / sílaba embaixo",
  * então o acorde fica exatamente sobre a sílaba onde foi escrito no ChordPro.
  * As linhas só quebram entre palavras.
  */
-export function ChordSheetView({ sheet, fontScale = 1, notation = 'letters' }: Props) {
+export function ChordSheetView({ sheet, fontScale = 1, notation = 'letters', showLabels = true }: Props) {
   const t = useTheme();
   const chordSize = Math.round(t.typography.chord.fontSize * fontScale);
   const lyricSize = Math.round(t.typography.lyric.fontSize * fontScale);
@@ -60,7 +60,7 @@ export function ChordSheetView({ sheet, fontScale = 1, notation = 'letters' }: P
     <View style={{ gap: 18 }}>
       {sheet.sections.map((section, si) => (
         <View key={si}>
-          {section.label ? (
+          {section.label && showLabels ? (
             <Text variant="overline" color="textMuted" style={{ marginBottom: 6 }}>
               {section.label.toUpperCase()}
             </Text>

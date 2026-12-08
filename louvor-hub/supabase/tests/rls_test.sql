@@ -300,6 +300,16 @@ delete from public.rehearsal_roles where rehearsal_id = :domingo and role = 'bac
 select pg_temp.check((select count(*) from public.rehearsal_roles where rehearsal_id = :domingo and role = 'back_vocal') >= 1, 'líder remove vagas extras');
 reset role;
 
+-- ===== áudio das músicas
+select pg_temp.as_user(:marcos);
+select pg_temp.fails($$update public.songs set audio_path = 'outro-ministerio/x.m4a' where ministry_id = '10000000-0000-4000-8000-000000000001'$$, 'áudio fica na pasta do próprio ministério');
+insert into storage.objects (bucket_id, name, owner_id) values ('song-audio', :ministry || '/musica/ref.m4a', auth.uid()::text);
+select pg_temp.check((select count(*) from storage.objects where bucket_id = 'song-audio') = 1, 'líder envia áudio');
+select pg_temp.as_user(:camila);
+select pg_temp.check((select count(*) from storage.objects where bucket_id = 'song-audio') = 1, 'membro ouve o áudio');
+select pg_temp.fails($$insert into storage.objects (bucket_id, name) values ('song-audio', '10000000-0000-4000-8000-000000000001/musica/b.m4a')$$, 'membro não envia áudio');
+reset role;
+
 -- ===== excluir conta
 select pg_temp.as_user(:andre);
 select public.delete_my_account();

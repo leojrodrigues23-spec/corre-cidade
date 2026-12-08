@@ -88,6 +88,10 @@ export type Song = {
   youtubeUrl: string | null;
   /** Página da cifra (Cifra Club etc.), aberta no navegador. */
   chartUrl?: string | null;
+  /** Áudio de referência no storage (pasta do ministério). */
+  audioPath?: string | null;
+  /** Onde cai o 1º tempo no áudio, em ms (alinha o metrônomo). */
+  audioOffsetMs?: number;
   durationSec: number | null;
   chordpro: string;
   timesPlayed: number;

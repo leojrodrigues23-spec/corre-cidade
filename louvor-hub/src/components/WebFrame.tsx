@@ -1,22 +1,28 @@
+import { useSegments } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { Platform, useWindowDimensions, View } from 'react-native';
 
 import { Logo } from '@/components/brand/Logo';
 import { Glow, Text } from '@/components/ui';
-import { APP_MAX_WIDTH, SIDE_PANEL_BREAKPOINT, WIDE_BREAKPOINT } from '@/lib/layout';
+import { APP_MAX_WIDTH, DESKTOP_BREAKPOINT, SIDE_PANEL_BREAKPOINT, WIDE_BREAKPOINT } from '@/lib/layout';
 import { FEATURES } from '@/lib/guide';
 import { useTheme } from '@/theme';
 
 /**
- * No navegador do computador: o app fica numa coluna centralizada (como no celular),
+ * No navegador do computador: login e convites ficam numa coluna centralizada (como no celular),
  * com o fundo da marca dos lados e, em telas bem largas, um painel de apresentação.
  * No celular e no app nativo não muda nada.
  */
 export function WebFrame({ children }: { children: ReactNode }) {
   const t = useTheme();
   const { width } = useWindowDimensions();
+  const segments = useSegments() as string[];
   if (Platform.OS !== 'web' || width < WIDE_BREAKPOINT) return <>{children}</>;
+  // Dentro do app, no computador, ocupa a tela toda (menu lateral + conteúdo largo)
+  if (width >= DESKTOP_BREAKPOINT && segments[0] === '(app)' && segments[1] !== 'apresentacao') {
+    return <View style={{ flex: 1, backgroundColor: t.colors.background }}>{children}</View>;
+  }
   const showPanel = width >= SIDE_PANEL_BREAKPOINT;
 
   return (
