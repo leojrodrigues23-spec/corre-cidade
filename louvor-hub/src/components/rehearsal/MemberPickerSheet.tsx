@@ -1,12 +1,13 @@
 import * as Clipboard from 'expo-clipboard';
 import { Link2, UserMinus } from 'lucide-react-native';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { useMe, useMembers, type MemberWithProfile } from '@/api';
 import { Avatar, Button, Sheet, Text } from '@/components/ui';
 import { ROLE_META } from '@/lib/roles';
 import type { RoleKey } from '@/types/models';
 import { useTheme } from '@/theme';
+import { Alert } from '@/lib/alert';
 
 type Props = {
   role: RoleKey | null;

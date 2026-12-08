@@ -1,6 +1,6 @@
 import { Church, LogIn } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -9,6 +9,7 @@ import { StackHeader } from '@/components/navigation/StackHeader';
 import { Button, Card, ListGroup, ListRow, Screen, SectionHeader, TextField } from '@/components/ui';
 import { MEMBER_ROLE_LABEL } from '@/lib/roles';
 import { usePreferences } from '@/store/preferences';
+import { Alert } from '@/lib/alert';
 
 export default function ChurchScreen() {
   const me = useMe();

@@ -1,13 +1,14 @@
 import { Link } from 'expo-router';
 import { KeyRound, Mail, MailCheck } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { sendMagicLink, sendPasswordReset, signInWithPassword } from '@/api/auth';
 import { AuthHero } from '@/components/brand/AuthHero';
-import { Button, Card, EmptyState, SegmentedTabs, Text, TextField } from '@/components/ui';
+import { Button, Card, EmptyState, SegmentedTabs, Text, TextField, KeyboardAware } from '@/components/ui';
 import { useTheme } from '@/theme';
+import { Alert } from '@/lib/alert';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -50,7 +51,7 @@ export default function SignInScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.colors.background }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAware style={{ flex: 1, backgroundColor: t.colors.background }}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
         <AuthHero title="Bem-vindo(a)!" subtitle="Ensaios, escala, cifras e o chat da sua equipe de louvor num só lugar." />
         <View style={{ padding: t.spacing.screen, gap: 16, marginTop: -6 }}>
@@ -115,6 +116,6 @@ export default function SignInScreen() {
           </View>
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardAware>
   );
 }

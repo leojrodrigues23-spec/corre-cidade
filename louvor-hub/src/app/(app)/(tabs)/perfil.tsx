@@ -1,8 +1,8 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { Bell, BellRing, Church, Clock, Guitar, LogOut, MessageCircle, Moon, Music, Pencil, Settings, ShieldCheck, User, UserPlus } from 'lucide-react-native';
+import { Bell, BellRing, Church, Clock, Guitar, LogOut, MessageCircle, Moon, Music, Pencil, Settings, ShieldCheck, Trash2, User, UserPlus } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, Linking, Platform, View } from 'react-native';
+import { Linking, Platform, View } from 'react-native';
 
 import { api, useMe } from '@/api';
 import { Avatar, HeroCard, IconButton, ListGroup, ListRow, Screen, SectionHeader, Sheet, Switch, Text } from '@/components/ui';
@@ -10,6 +10,7 @@ import { askPermission, sendTestNotification } from '@/lib/notifications';
 import { REMINDER_OPTIONS, reminderLabel } from '@/lib/reminders';
 import { canManage } from '@/lib/roles';
 import { usePreferences } from '@/store/preferences';
+import { Alert } from '@/lib/alert';
 
 export default function SettingsScreen() {
   const me = useMe();
@@ -32,6 +33,26 @@ export default function SettingsScreen() {
     const ok = await sendTestNotification().catch(() => false);
     if (!ok) Alert.alert('Notificações bloqueadas', 'Permita as notificações nos ajustes do aparelho para testar.');
   };
+
+  const deleteAccount = () =>
+    Alert.alert(
+      'Excluir sua conta?',
+      'Seu perfil, suas mensagens e sua participação nos ministérios serão apagados para sempre. Isso não pode ser desfeito.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Excluir conta',
+          style: 'destructive',
+          onPress: () =>
+            api.kind === 'mock'
+              ? Alert.alert('Modo demonstração', 'No modo demonstração não há conta para excluir.')
+              : api.deleteAccount().then(
+                  () => Alert.alert('Conta excluída', 'Seus dados foram apagados.'),
+                  (e: Error) => Alert.alert('Não foi possível excluir', e.message),
+                ),
+        },
+      ],
+    );
 
   const signOut = () =>
     Alert.alert('Sair da conta', 'Você precisará entrar novamente para ver os ensaios.', [
@@ -123,6 +144,7 @@ export default function SettingsScreen() {
       <View style={{ marginTop: 20 }}>
         <ListGroup>
           <ListRow icon={LogOut} title="Sair da conta" destructive onPress={signOut} chevron={false} />
+          <ListRow icon={Trash2} title="Excluir minha conta" subtitle="Apaga seu perfil, mensagens e participações" destructive onPress={deleteAccount} chevron={false} />
         </ListGroup>
       </View>
 

@@ -1,10 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useMe, useSaveSong, useSong } from '@/api';
 import { SongEditor } from '@/components/song/SongEditor';
 import { ErrorState, SkeletonList } from '@/components/ui';
 import { useTheme } from '@/theme';
+import { Alert } from '@/lib/alert';
 
 export default function EditSongScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();

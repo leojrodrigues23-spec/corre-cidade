@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useMe, useMembers, useSetMemberRole, type MemberWithProfile } from '@/api';
 import { StackHeader } from '@/components/navigation/StackHeader';
@@ -7,6 +7,7 @@ import { Avatar, Card, ListGroup, ListRow, Screen, Sheet, SkeletonList, Text } f
 import { canManage, MEMBER_ROLE_LABEL } from '@/lib/roles';
 import type { MemberRole } from '@/types/models';
 import { useTheme } from '@/theme';
+import { Alert } from '@/lib/alert';
 
 const ROLE_HELP: Record<MemberRole, string> = {
   admin: 'Tudo do líder + gerenciar o ministério e permissões',

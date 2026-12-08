@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useMe, useUpdateMyInstruments } from '@/api';
 import { StackHeader } from '@/components/navigation/StackHeader';
 import { Button, Chip, Screen, Text } from '@/components/ui';
 import { INSTRUMENTS, MEMBER_ROLE_LABEL } from '@/lib/roles';
+import { Alert } from '@/lib/alert';
 
 export default function MyRolesScreen() {
   const me = useMe();

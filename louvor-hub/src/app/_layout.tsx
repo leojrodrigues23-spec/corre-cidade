@@ -11,7 +11,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -19,6 +19,7 @@ import { useSession } from '@/api';
 import { ErrorState } from '@/components/ui';
 import { startAuthListener, useAuth } from '@/store/auth';
 import { useTheme } from '@/theme';
+import { Alert } from '@/lib/alert';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 

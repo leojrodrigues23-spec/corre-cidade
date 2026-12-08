@@ -4,6 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme';
 
+import { KeyboardAware } from './KeyboardAware';
+
 type Props = {
   children: ReactNode;
   scroll?: boolean;
@@ -23,6 +25,7 @@ export function Screen({ children, scroll = true, bottomInset = 24, contentStyle
   const bg = { flex: 1, backgroundColor: background ?? t.colors.background };
   if (!scroll) return <View style={[bg, pad, contentStyle]}>{children}</View>;
   return (
+    <KeyboardAware style={{ backgroundColor: background ?? t.colors.background }}>
     <ScrollView
       style={bg}
       contentContainerStyle={[pad, { paddingBottom: bottomInset }, contentStyle]}
@@ -32,5 +35,6 @@ export function Screen({ children, scroll = true, bottomInset = 24, contentStyle
     >
       {children}
     </ScrollView>
+    </KeyboardAware>
   );
 }

@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ChevronLeft, EllipsisVertical, MessageCircle, Music, Phone } from 'lucide-react-native';
 import { useMemo } from 'react';
-import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api, useMe, useMembers, useRehearsal, useSendMessage } from '@/api';
@@ -10,10 +10,11 @@ import { useChat } from '@/api/useChat';
 import { Composer, type ComposerSend } from '@/components/chat/Composer';
 import { DateSeparator, MessageBubble } from '@/components/chat/MessageBubble';
 import { TypingIndicator } from '@/components/chat/TypingIndicator';
-import { EmptyState, ErrorState, IconButton, SkeletonList, Text } from '@/components/ui';
+import { EmptyState, ErrorState, IconButton, SkeletonList, Text, KeyboardAware } from '@/components/ui';
 import { formatChatDay } from '@/lib/format';
 import type { Message, Profile } from '@/types/models';
 import { useTheme } from '@/theme';
+import { Alert } from '@/lib/alert';
 
 type Row = { kind: 'date'; id: string; label: string } | { kind: 'msg'; id: string; message: Message; showName: boolean; showAvatar: boolean };
 
@@ -59,7 +60,7 @@ export default function RehearsalChatScreen() {
     send.mutate(m, { onError: () => Alert.alert('Mensagem não enviada', 'Verifique sua conexão e tente novamente.') });
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.colors.chatBackground }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAware style={{ flex: 1, backgroundColor: t.colors.chatBackground }}>
       {/* Header */}
       <View
         style={{
@@ -134,6 +135,6 @@ export default function RehearsalChatScreen() {
       )}
 
       <Composer onSend={onSend} onTyping={(v) => api.setTyping(id, v)} />
-    </KeyboardAvoidingView>
+    </KeyboardAware>
   );
 }

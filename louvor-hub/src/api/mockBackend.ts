@@ -101,6 +101,10 @@ export const mockBackend: Backend = {
     return clone(ministry);
   },
 
+  async deleteAccount() {
+    await wait(300);
+  },
+
   async signOut() {
     await wait(100);
   },

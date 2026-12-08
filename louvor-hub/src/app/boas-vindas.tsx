@@ -1,13 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Church, LogIn, LogOut } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api, qk } from '@/api';
 import { AuthHero } from '@/components/brand/AuthHero';
-import { Button, Card, SectionHeader, Text, TextField } from '@/components/ui';
+import { Button, Card, SectionHeader, Text, TextField, KeyboardAware } from '@/components/ui';
 import { useTheme } from '@/theme';
+import { Alert } from '@/lib/alert';
 
 /** Primeiro acesso: criar o ministério da igreja ou entrar com o código do líder. */
 export default function WelcomeScreen() {
@@ -32,7 +33,7 @@ export default function WelcomeScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.colors.background }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAware style={{ flex: 1, backgroundColor: t.colors.background }}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
         <AuthHero title="Quase lá!" subtitle="Entre no ministério da sua igreja ou crie um novo." />
         <View style={{ padding: t.spacing.screen, gap: 12 }}>
@@ -62,6 +63,6 @@ export default function WelcomeScreen() {
           <Button label="Sair da conta" icon={LogOut} variant="muted" onPress={() => api.signOut()} style={{ marginTop: 10 }} />
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardAware>
   );
 }

@@ -1,11 +1,12 @@
 import * as Clipboard from 'expo-clipboard';
 import { Copy, Share2 } from 'lucide-react-native';
-import { Alert, Share, View } from 'react-native';
+import { Share, View } from 'react-native';
 
 import { useMe } from '@/api';
 import { StackHeader } from '@/components/navigation/StackHeader';
 import { Button, HeroCard, Screen, Text } from '@/components/ui';
 import { inviteLink } from '@/lib/links';
+import { Alert } from '@/lib/alert';
 
 export default function InviteScreen() {
   const me = useMe();

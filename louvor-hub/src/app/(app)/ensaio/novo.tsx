@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { CalendarPlus, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCreateRehearsal, useMe } from '@/api';
@@ -9,6 +9,7 @@ import { Button, Chip, IconButton, Text, TextField } from '@/components/ui';
 import { formatDay, formatMonthShort, formatWeekdayShort } from '@/lib/format';
 import { canManage } from '@/lib/roles';
 import { useTheme } from '@/theme';
+import { Alert } from '@/lib/alert';
 
 const SERVICE_TYPES = ['Culto de Domingo', 'Ensaio Geral', 'Culto de Santa Ceia', 'Culto de Jovens', 'Cantata de Natal'];
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;

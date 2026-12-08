@@ -68,6 +68,8 @@ export interface Backend {
   /** Cria um ministério; quem cria vira administrador. */
   createMinistry(church: string, shortName: string): Promise<Ministry>;
   signOut(): Promise<void>;
+  /** Exclui a conta e todos os dados pessoais (exigência das lojas / LGPD). */
+  deleteAccount(): Promise<void>;
 
   getNotificationSettings(): Promise<NotificationSettings>;
   updateNotificationSettings(patch: Partial<NotificationSettings>): Promise<void>;

@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
 import { MailCheck } from 'lucide-react-native';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { signUp } from '@/api/auth';
 import { AuthHero } from '@/components/brand/AuthHero';
-import { Button, Card, EmptyState, Text, TextField } from '@/components/ui';
+import { Button, Card, EmptyState, Text, TextField, KeyboardAware } from '@/components/ui';
 import { useTheme } from '@/theme';
 
 export default function SignUpScreen() {
@@ -36,7 +36,7 @@ export default function SignUpScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.colors.background }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAware style={{ flex: 1, backgroundColor: t.colors.background }}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
         <AuthHero title="Criar conta" subtitle="Depois você cria o ministério da sua igreja ou entra com o código do líder." />
         <View style={{ padding: t.spacing.screen, gap: 16 }}>
@@ -60,6 +60,6 @@ export default function SignUpScreen() {
           )}
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardAware>
   );
 }

@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Check, Music, Pencil, Share2, X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, Share, View } from 'react-native';
+import { Pressable, ScrollView, Share, View } from 'react-native';
 import DraggableFlatList from 'react-native-draggable-flatlist';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -38,6 +38,7 @@ import { formatLongDate, formatTimeRange, plural } from '@/lib/format';
 import { canManage, ROLE_META } from '@/lib/roles';
 import type { RoleKey } from '@/types/models';
 import { useTheme } from '@/theme';
+import { Alert } from '@/lib/alert';
 
 export default function RehearsalDetailScreen() {
   const { id, aba } = useLocalSearchParams<{ id: string; aba?: string }>();

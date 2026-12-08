@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Check, Plus, X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Alert, FlatList, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAddToSetlist, useMe, useSetlist, useSongs } from '@/api';
@@ -12,6 +12,7 @@ import { allKeys, isMinorKey } from '@/lib/chords/transpose';
 import { filterSongs } from '@/lib/songs';
 import type { Song } from '@/types/models';
 import { useTheme } from '@/theme';
+import { Alert } from '@/lib/alert';
 
 const TAGS = ['Abertura', 'Nova', 'Ministração', 'Ofertório', 'Ceia', 'Encerramento'];
 

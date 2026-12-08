@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
 import { ChevronLeft, Eye, FileText } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { SongInput } from '@/api';
-import { Button, Card, Chip, IconButton, SegmentedTabs, Text, TextField } from '@/components/ui';
+import { Button, Card, Chip, IconButton, SegmentedTabs, Text, TextField, KeyboardAware } from '@/components/ui';
 import { parseChordPro } from '@/lib/chords/chordpro';
 import { allKeys, normalizeKey } from '@/lib/chords/transpose';
 import { usePreferences } from '@/store/preferences';
@@ -13,6 +13,7 @@ import type { Song, SongCategory } from '@/types/models';
 import { useTheme } from '@/theme';
 
 import { ChordSheetView } from './ChordSheetView';
+import { Alert } from '@/lib/alert';
 
 const CATEGORIES: SongCategory[] = ['Adoração', 'Celebração', 'Ministração', 'Natal', 'Ceia'];
 
@@ -95,7 +96,7 @@ export function SongEditor({ initial, title, saving, onSave }: Props) {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.colors.background }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAware style={{ flex: 1, backgroundColor: t.colors.background }}>
       <View style={{ paddingTop: insets.top + 8, paddingHorizontal: t.spacing.screen, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <IconButton icon={ChevronLeft} accessibilityLabel="Voltar" onPress={() => router.back()} />
         <Text variant="h3" style={{ flex: 1 }} numberOfLines={1} accessibilityRole="header">
@@ -206,6 +207,6 @@ export function SongEditor({ initial, title, saving, onSave }: Props) {
           </Card>
         )}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardAware>
   );
 }

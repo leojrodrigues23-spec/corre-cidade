@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowUpDown, ChevronLeft, EllipsisVertical, ExternalLink, Heart, Pencil, Share2 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, Share, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useMe, useSong, useUpdateSetlistItem } from '@/api';
@@ -17,6 +17,7 @@ import { cifraClubSearchUrl } from '@/lib/links';
 import { canManage } from '@/lib/roles';
 import { usePreferences } from '@/store/preferences';
 import { useTheme } from '@/theme';
+import { Alert } from '@/lib/alert';
 
 export default function SongScreen() {
   const { id, rs, tom, ensaio } = useLocalSearchParams<{ id: string; rs?: string; tom?: string; ensaio?: string }>();

@@ -9,14 +9,16 @@ import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
 import { Camera, Image as ImageIcon, Mic, Plus, Send } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Platform, Pressable, TextInput, View } from 'react-native';
+import { Animated, Platform, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ListGroup, ListRow, Sheet, Text } from '@/components/ui';
+import { useKeyboardInset } from '@/hooks/useKeyboardInset';
 import { formatDuration } from '@/lib/format';
 import { useTheme, webInputReset } from '@/theme';
 
 import { dbToLevel, resampleWaveform } from './Waveform';
+import { Alert } from '@/lib/alert';
 
 export type ComposerSend =
   | { type: 'text'; content: string }
@@ -27,15 +29,20 @@ type Props = { onSend: (m: ComposerSend) => void; onTyping: (typing: boolean) =>
 
 const MIN_AUDIO_SEC = 1;
 
+/** No navegador, grava em MP4/AAC quando possível: toca no iPhone e no Android. */
+const WEB_AUDIO_MIME =
+  Platform.OS === 'web' && typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported?.('audio/mp4') ? 'audio/mp4' : 'audio/webm';
+
 export function Composer({ onSend, onTyping, disabled }: Props) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const keyboardInset = useKeyboardInset();
   const [text, setText] = useState('');
   const [attachOpen, setAttachOpen] = useState(false);
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // ---- gravação de áudio (segurar o microfone)
-  const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true });
+  const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true, web: { mimeType: WEB_AUDIO_MIME, bitsPerSecond: 96_000 } });
   const recState = useAudioRecorderState(recorder, 100);
   const levels = useRef<number[]>([]);
   const [recording, setRecording] = useState(false);
@@ -128,7 +135,7 @@ export function Composer({ onSend, onTyping, disabled }: Props) {
         gap: 10,
         paddingHorizontal: 14,
         paddingTop: 10,
-        paddingBottom: insets.bottom + 10,
+        paddingBottom: (keyboardInset > 0 ? 0 : insets.bottom) + 10,
         backgroundColor: t.colors.surface,
         borderTopWidth: 1,
         borderTopColor: t.colors.divider,

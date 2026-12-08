@@ -159,5 +159,15 @@ select pg_temp.check((select count(*) from public.notifications where read_at is
 select pg_temp.fails($$select public.enqueue_reminders()$$, 'usuário não dispara lembretes manualmente');
 select pg_temp.fails($$insert into public.notifications (profile_id, kind, title, body) values ('00000000-0000-4000-8000-0000000000a1', 'chat', 'x', 'spam')$$, 'usuário não cria notificação para outro');
 
+-- ===== excluir conta
+select pg_temp.as_user(:andre);
+select public.delete_my_account();
+reset role;
+select pg_temp.check(not exists (select 1 from auth.users where id = :andre), 'admin exclui a própria conta');
+select pg_temp.check((select count(*) from public.ministry_members where ministry_id = :ministry and role = 'admin') >= 1, 'ministério continua com admin');
+select pg_temp.check(not exists (select 1 from public.messages where author_id = :andre), 'mensagens da conta excluída somem');
+select pg_temp.as_user(null);
+select pg_temp.fails($$select public.delete_my_account()$$, 'sem login não exclui conta');
+
 reset role;
 \echo '>>> TODOS OS TESTES PASSARAM'

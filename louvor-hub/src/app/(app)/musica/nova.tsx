@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
-import { Alert } from 'react-native';
 
 import { useMe, useSaveSong } from '@/api';
 import { SongEditor } from '@/components/song/SongEditor';
+import { Alert } from '@/lib/alert';
 
 export default function NewSongScreen() {
   const me = useMe();

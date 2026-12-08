@@ -1,13 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query';
 import * as Notifications from 'expo-notifications';
 import { useEffect } from 'react';
-import { Alert, Platform } from 'react-native';
+import { Platform } from 'react-native';
 
 import { api, qk } from '@/api';
 import { registerForPushAsync } from '@/lib/notifications';
 import { usePreferences } from '@/store/preferences';
 
 import { useNotificationTaps } from './useNotificationTaps';
+import { Alert } from '@/lib/alert';
 
 let hydrating = false;
 

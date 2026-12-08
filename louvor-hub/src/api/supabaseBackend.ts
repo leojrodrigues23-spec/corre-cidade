@@ -139,9 +139,17 @@ const uuid = () =>
     return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
   });
 
-async function uploadFile(bucket: string, path: string, localUri: string, contentType: string) {
+/** Lê o arquivo local (file://, content:// ou blob: no navegador) e descobre o tipo real. */
+async function readLocalFile(localUri: string, fallbackExt: string) {
   const res = await fetch(localUri);
   const body = await res.arrayBuffer();
+  const header = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+  const fromHeader = Object.entries(MIME).find(([, m]) => m === header)?.[0];
+  const ext = header.startsWith('audio/webm') ? 'webm' : (fromHeader ?? extFrom(localUri, fallbackExt));
+  return { body, ext, contentType: header || MIME[ext] || 'application/octet-stream' };
+}
+
+async function uploadFile(bucket: string, path: string, body: ArrayBuffer, contentType: string) {
   const { error } = await sb().storage.from(bucket).upload(path, body, { contentType, upsert: false });
   if (error) throw toFriendlyError(error, 'Não foi possível enviar o arquivo.');
 }
@@ -196,9 +204,9 @@ export const supabaseBackend: Backend = {
     if (patch.displayName !== undefined) row.display_name = patch.displayName;
     if (patch.title !== undefined) row.title = patch.title;
     if (patch.localAvatarUri) {
-      const ext = extFrom(patch.localAvatarUri, 'jpg');
-      const path = `${uid}/avatar-${Date.now()}.${ext}`;
-      await uploadFile(AVATAR_BUCKET, path, patch.localAvatarUri, MIME[ext] ?? 'image/jpeg');
+      const file = await readLocalFile(patch.localAvatarUri, 'jpg');
+      const path = `${uid}/avatar-${Date.now()}.${file.ext}`;
+      await uploadFile(AVATAR_BUCKET, path, file.body, file.contentType);
       row.avatar_url = sb().storage.from(AVATAR_BUCKET).getPublicUrl(path).data.publicUrl;
     }
     return toProfile(unwrap(await sb().from('profiles').update(row).eq('id', uid).select().single()));
@@ -222,6 +230,18 @@ export const supabaseBackend: Backend = {
     const m = toMinistry(unwrap(await sb().rpc('create_ministry', { p_church: church, p_short_name: shortName })));
     usePreferences.getState().setActiveMinistry(m.id);
     return m;
+  },
+
+  async deleteAccount() {
+    const uid = myId();
+    // foto de perfil (o banco não apaga arquivos do Storage)
+    const { data: files } = await sb().storage.from(AVATAR_BUCKET).list(uid);
+    if (files?.length) await sb().storage.from(AVATAR_BUCKET).remove(files.map((f) => `${uid}/${f.name}`));
+    unwrap(await sb().rpc('delete_my_account'), 'Não foi possível excluir a conta.');
+    usePreferences.getState().setPushToken(null);
+    channels.forEach((c) => sb().removeChannel(c));
+    channels.clear();
+    await sb().auth.signOut({ scope: 'local' });
   },
 
   async signOut() {
@@ -411,9 +431,9 @@ export const supabaseBackend: Backend = {
     const uid = myId();
     let path: string | null = null;
     if (input.localUri) {
-      const ext = extFrom(input.localUri, input.type === 'audio' ? 'm4a' : 'jpg');
-      path = `${input.rehearsalId}/${uuid()}.${ext}`;
-      await uploadFile(CHAT_BUCKET, path, input.localUri, MIME[ext] ?? (input.type === 'audio' ? 'audio/mp4' : 'image/jpeg'));
+      const file = await readLocalFile(input.localUri, input.type === 'audio' ? 'm4a' : 'jpg');
+      path = `${input.rehearsalId}/${uuid()}.${file.ext}`;
+      await uploadFile(CHAT_BUCKET, path, file.body, file.contentType);
     }
     const row = unwrap(
       await sb()
