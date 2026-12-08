@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { useInvite } from '@/store/invite';
 
 /**
- * Link de convite (louvor-hub.expo.app/convite/CODIGO).
+ * Link de convite (louvorhub.app/convite/CODIGO).
  * Guarda o código e volta para o início: quem não tem conta cria/entra e o
  * convite é usado automaticamente logo depois (ver usePendingInvite).
  */
