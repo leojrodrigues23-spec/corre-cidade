@@ -134,10 +134,10 @@ export default function SongScreen() {
         <BarButton label="Transpor Tom" icon={ArrowUpDown} variant="primary" onPress={() => setTransposeOpen(true)} />
         {isLeader ? <BarButton label="Editar Cifra" icon={Pencil} variant="muted" onPress={() => router.push(`/musica/${id}/editar`)} /> : null}
         <BarButton
-          label="Abrir no Cifra Club"
+          label={s?.chartUrl ? 'Abrir cifra' : 'Abrir no Cifra Club'}
           icon={ExternalLink}
           variant="orange"
-          onPress={() => s && Linking.openURL(cifraClubSearchUrl(s.title, s.artist)).catch(() => Alert.alert('Não foi possível abrir o navegador.'))}
+          onPress={() => s && Linking.openURL(s.chartUrl || cifraClubSearchUrl(s.title, s.artist)).catch(() => Alert.alert('Não foi possível abrir o navegador.'))}
         />
       </View>
 

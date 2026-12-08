@@ -3,7 +3,8 @@
  * (ou quando EXPO_PUBLIC_USE_MOCK=1). Simula latência e eventos em tempo real.
  */
 import * as mock from '@/data/mock';
-import type { AppNotification, AppUpdate, FeatureSuggestion, Message, PresenceStatus, Rehearsal, Song } from '@/types/models';
+import { guestProfile } from '@/types/models';
+import type { AppNotification, AppUpdate, FeatureSuggestion, PendingMember, RehearsalRole, SlotAssignee, Message, PresenceStatus, Rehearsal, Song } from '@/types/models';
 
 import type { Backend, ChatEvent, NewMessage, NewRehearsal, RosterItem, SetlistItem, SongInput } from './types';
 
@@ -28,8 +29,19 @@ const db = {
     { id: 'up-1', title: 'Sugestões de funções', body: 'Tem uma ideia para o app? Envie em Perfil → Sugerir uma função. Quando ela for adicionada, aparece aqui.', fromSuggestion: false, createdAt: new Date().toISOString() },
     { id: 'up-2', title: 'Convite por link', body: 'O líder manda um link pelo WhatsApp e a pessoa já entra na equipe ao criar a conta.', fromSuggestion: false, createdAt: new Date(Date.now() - 86_400_000).toISOString() },
   ] as AppUpdate[],
+  pending: [
+    { id: 'pm-1', ministryId: mock.ministries[0].id, name: 'Juliano Silva', title: 'Ministro', role: 'admin', instruments: ['Vocal'], email: null, phone: null, token: 'JULIANO234', invitedAt: null, createdAt: new Date().toISOString() },
+    { id: 'pm-2', ministryId: mock.ministries[0].id, name: 'Rita', title: 'Back vocal', role: 'member', instruments: ['Vocal'], email: 'rita@exemplo.com', phone: '5511999990000', token: 'RITA234567', invitedAt: new Date().toISOString(), createdAt: new Date().toISOString() },
+  ] as (PendingMember & { ministryId: string })[],
   joinRequests: [{ ministryId: mock.ministries[0].id, profileId: 'p-pedido', fullName: 'Rafael Souza', avatarUrl: null as string | null, createdAt: new Date().toISOString() }],
 };
+
+function setSlot(r: RehearsalRole, who: SlotAssignee) {
+  r.memberId = who?.kind === 'member' ? who.id : null;
+  r.pendingMemberId = who?.kind === 'pending' ? who.id : null;
+  r.guestName = who?.kind === 'pending' ? (db.pending.find((p) => p.id === who.id)?.name ?? null) : null;
+  r.status = 'pending';
+}
 
 const notifSettings = { rehearsalNotifications: true, chatNotifications: true, reminderMinutes: 1440 };
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
@@ -94,7 +106,9 @@ export const mockBackend: Backend = {
 
   async joinMinistry(code) {
     await wait(400);
-    const ministry = db.ministries.find((x) => x.inviteCode.toUpperCase() === code.trim().toUpperCase());
+    const personal = db.pending.find((x) => x.token === code.trim().toUpperCase());
+    if (personal) db.pending = db.pending.filter((x) => x !== personal);
+    const ministry = db.ministries.find((x) => x.id === personal?.ministryId || x.inviteCode.toUpperCase() === code.trim().toUpperCase());
     if (!ministry) throw new Error('Código de convite inválido ou expirado.');
     const base = { ministryId: ministry.id, church: ministry.church, name: ministry.name };
     if (db.members.some((m) => m.ministryId === ministry.id && m.profileId === mock.ME_ID)) return { status: 'joined', ...base };
@@ -181,6 +195,60 @@ export const mockBackend: Backend = {
     const m = db.ministries.find((x) => x.id === ministryId) ?? notFound('Ministério');
     m.inviteCode = `${m.shortName.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
     return m.inviteCode;
+  },
+
+  async listPendingMembers(ministryId) {
+    await wait();
+    return db.pending.filter((p) => p.ministryId === ministryId);
+  },
+
+  async addPendingMember(ministryId, input) {
+    await wait();
+    const p = {
+      id: `pm-${Date.now()}`,
+      ministryId,
+      name: input.name.trim(),
+      title: input.title?.trim() || null,
+      role: input.role ?? 'member',
+      instruments: input.instruments ?? [],
+      email: input.email?.trim().toLowerCase() || null,
+      phone: input.phone?.replace(/\D/g, '') || null,
+      token: Math.random().toString(36).slice(2, 12).toUpperCase(),
+      invitedAt: null,
+      createdAt: new Date().toISOString(),
+    };
+    db.pending.push(p);
+    return p;
+  },
+
+  async updatePendingMember(id, patch) {
+    await wait();
+    const p = db.pending.find((x) => x.id === id) ?? notFound('Integrante');
+    Object.assign(p, {
+      ...patch,
+      ...(patch.email !== undefined ? { email: patch.email?.trim().toLowerCase() || null } : {}),
+      ...(patch.phone !== undefined ? { phone: patch.phone?.replace(/\D/g, '') || null } : {}),
+    });
+  },
+
+  async deletePendingMember(id) {
+    await wait();
+    db.pending = db.pending.filter((x) => x.id !== id);
+  },
+
+  async markInviteSent(id) {
+    const p = db.pending.find((x) => x.id === id);
+    if (p) p.invitedAt = new Date().toISOString();
+  },
+
+  async claimInvitesByEmail() {
+    return 0;
+  },
+
+  async peekInvite(code) {
+    const p = db.pending.find((x) => x.token === code.toUpperCase());
+    const m = db.ministries.find((x) => x.id === p?.ministryId || x.inviteCode.toUpperCase() === code.toUpperCase());
+    return m ? { kind: p ? 'personal' : 'ministry', name: p?.name ?? null, church: m.church, ministry: m.name } : null;
   },
 
   async createMinistry(church, shortName) {
@@ -307,8 +375,11 @@ export const mockBackend: Backend = {
     const order = ['vocal_principal', 'back_vocal', 'guitarra', 'violao', 'baixo', 'teclado', 'bateria'];
     return db.rehearsalRoles
       .filter((x) => x.rehearsalId === rehearsalId)
-      .sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role))
-      .map((x): RosterItem => ({ ...clone(x), member: clone(profile(x.memberId)) }));
+      .sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role) || (a.createdAt ?? '').localeCompare(b.createdAt ?? ''))
+      .map((x): RosterItem => ({
+        ...clone(x),
+        member: x.pendingMemberId && x.guestName ? guestProfile(x.pendingMemberId, x.guestName) : clone(profile(x.memberId)),
+      }));
   },
 
   async setRoleStatus(roleId, status: PresenceStatus) {
@@ -317,15 +388,22 @@ export const mockBackend: Backend = {
     r.status = status;
   },
 
-  async assignRole(rehearsalId, role, memberId) {
+  async assignSlot(roleId, who) {
     await wait(200);
-    let r = db.rehearsalRoles.find((x) => x.rehearsalId === rehearsalId && x.role === role);
-    if (!r) {
-      r = { id: uid('rr'), rehearsalId, role, memberId: null, status: 'pending' };
-      db.rehearsalRoles.push(r);
-    }
-    r.memberId = memberId;
-    r.status = 'pending';
+    const r = db.rehearsalRoles.find((x) => x.id === roleId) ?? notFound('Vaga');
+    setSlot(r, who);
+  },
+
+  async addSlot(rehearsalId, role, who) {
+    await wait(200);
+    const r: RehearsalRole = { id: uid('rr'), rehearsalId, role, memberId: null, status: 'pending', createdAt: new Date().toISOString() };
+    setSlot(r, who ?? null);
+    db.rehearsalRoles.push(r);
+  },
+
+  async removeSlot(roleId) {
+    await wait(200);
+    db.rehearsalRoles = db.rehearsalRoles.filter((x) => x.id !== roleId);
   },
 
   async listSongs(ministryId) {

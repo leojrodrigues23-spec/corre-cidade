@@ -5,6 +5,10 @@ import type {
   SuggestionStatus,
   JoinRequest,
   JoinResult,
+  SlotAssignee,
+  InvitePeek,
+  PendingMember,
+  PendingMemberInput,
   PendingJoin,
   NotificationSettings,
   MemberRole,
@@ -81,6 +85,16 @@ export interface Backend {
   setJoinRequiresApproval(ministryId: string, value: boolean): Promise<void>;
   /** Gera um código novo; o antigo deixa de funcionar. */
   rotateInviteCode(ministryId: string): Promise<string>;
+  /** Integrantes cadastrados pelo nome (só líderes). */
+  listPendingMembers(ministryId: string): Promise<PendingMember[]>;
+  addPendingMember(ministryId: string, input: PendingMemberInput): Promise<PendingMember>;
+  updatePendingMember(id: string, patch: Partial<PendingMemberInput>): Promise<void>;
+  deletePendingMember(id: string): Promise<void>;
+  markInviteSent(id: string): Promise<void>;
+  /** Se algum líder cadastrou o meu e-mail, entra na equipe. Devolve quantas. */
+  claimInvitesByEmail(): Promise<number>;
+  /** Mostra para quem é o convite (funciona sem login). */
+  peekInvite(code: string): Promise<InvitePeek | null>;
 
   // Sugestões de funções e novidades do app
   listMySuggestions(): Promise<FeatureSuggestion[]>;
@@ -118,7 +132,11 @@ export interface Backend {
 
   listRoster(rehearsalId: string): Promise<RosterItem[]>;
   setRoleStatus(roleId: string, status: PresenceStatus): Promise<void>;
-  assignRole(rehearsalId: string, role: RoleKey, memberId: string | null): Promise<void>;
+  /** Coloca alguém (ou ninguém) numa vaga da escala. */
+  assignSlot(roleId: string, who: SlotAssignee): Promise<void>;
+  /** Abre mais uma vaga (ex.: outro back vocal), já com alguém se quiser. */
+  addSlot(rehearsalId: string, role: RoleKey, who?: SlotAssignee): Promise<void>;
+  removeSlot(roleId: string): Promise<void>;
 
   listSongs(ministryId: string): Promise<Song[]>;
   getSong(id: string): Promise<Song>;

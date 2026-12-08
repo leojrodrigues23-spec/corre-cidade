@@ -213,6 +213,93 @@ select pg_temp.as_user(:ana);
 select pg_temp.check((select status from public.feature_suggestions limit 1) = 'done', 'autor vê a sugestão adotada');
 select pg_temp.check(exists (select 1 from public.notifications where kind = 'suggestion'), 'autor recebe aviso');
 
+-- ===== integrantes cadastrados pelo nome
+reset role;
+insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
+  ('00000000-0000-4000-8000-0000000000fd', 'rita@x.test', now(), '{"full_name":"Rita"}'),
+  ('00000000-0000-4000-8000-0000000000fc', 'joao@x.test', now(), '{"full_name":"João"}'),
+  ('00000000-0000-4000-8000-0000000000fb', 'naoconfirmado@x.test', null, '{"full_name":"Sem Confirmar"}');
+select pg_temp.as_user(:camila);
+select pg_temp.fails($$insert into public.pending_members (ministry_id, name) values ('10000000-0000-4000-8000-000000000001', 'X')$$, 'membro não cadastra integrante');
+select pg_temp.as_user(:marcos);
+select pg_temp.fails($$insert into public.pending_members (ministry_id, name, role) values ('10000000-0000-4000-8000-000000000001', 'Chefe', 'admin')$$, 'líder não cadastra administrador');
+insert into public.pending_members (ministry_id, name, title, instruments, email, phone)
+  values (:ministry, '  Rita ', 'Back vocal', '{Vocal}', ' RITA@x.test ', '(11) 99999-0000');
+insert into public.pending_members (ministry_id, name, title, role, instruments) values (:ministry, 'João', 'Bateria', 'leader', '{Bateria}');
+insert into public.pending_members (ministry_id, name, email) values (:ministry, 'Sem Confirmar', 'naoconfirmado@x.test');
+select pg_temp.check((select email from public.pending_members where name = 'Rita') = 'rita@x.test', 'e-mail normalizado');
+select pg_temp.check((select phone from public.pending_members where name = 'Rita') = '5511999990000', 'WhatsApp com DDI 55');
+select pg_temp.check((select length(token) from public.pending_members where name = 'João') = 10, 'cada integrante ganha um código individual');
+select pg_temp.as_user(:camila);
+select pg_temp.check((select count(*) from public.pending_members) = 0, 'membro não vê os cadastrados');
+select pg_temp.as_user(null);
+select pg_temp.check((select public.peek_invite((select token from public.pending_members where name = 'João')) is null), 'sem acesso direto à tabela');
+reset role;
+select set_config('test.joao_token', (select token from public.pending_members where name = 'João'), false);
+select pg_temp.as_user(null);
+select pg_temp.check((select public.peek_invite(current_setting('test.joao_token')) ->> 'name') = 'João', 'convite individual mostra o nome antes do login');
+-- João entra pelo link individual (mesmo com aprovação ligada)
+reset role;
+update public.ministries set join_requires_approval = true where id = :ministry;
+select pg_temp.as_user('00000000-0000-4000-8000-0000000000fc');
+select pg_temp.check((select public.join_ministry(lower(current_setting('test.joao_token'))) ->> 'status') = 'joined', 'link individual entra direto');
+select pg_temp.check((select role from public.ministry_members where profile_id = auth.uid()) = 'leader', 'entra com o papel cadastrado');
+select pg_temp.check((select instruments from public.ministry_members where profile_id = auth.uid()) = '{Bateria}', 'entra com as funções cadastradas');
+select pg_temp.check((select title from public.profiles where id = auth.uid()) = 'Bateria', 'título vai para o perfil');
+select pg_temp.fails($$select public.join_ministry(current_setting('test.joao_token'))$$, 'link individual só vale uma vez');
+-- Rita cria a conta com o e-mail cadastrado: entra sozinha
+select pg_temp.as_user('00000000-0000-4000-8000-0000000000fd');
+select pg_temp.check(public.claim_invites_by_email() = 1, 'e-mail cadastrado entra automaticamente');
+select pg_temp.check((select instruments from public.ministry_members where profile_id = auth.uid()) = '{Vocal}', 'Rita entra com Vocal');
+-- e-mail não confirmado não reivindica
+select pg_temp.as_user('00000000-0000-4000-8000-0000000000fb');
+select pg_temp.check(public.claim_invites_by_email() = 0, 'e-mail não confirmado não entra sozinho');
+select pg_temp.check((select public.join_ministry('NOVAVIDA-7K2') ->> 'status') = 'pending', 'e-mail não confirmado segue a regra de aprovação');
+select pg_temp.as_user(:marcos);
+select pg_temp.check((select count(*) from public.pending_members) = 1, 'cadastros usados somem da lista');
+select pg_temp.fails($$select public.claim_pending_member(null, null)$$, 'função interna bloqueada');
+reset role;
+update public.ministries set join_requires_approval = false where id = :ministry;
+delete from public.join_requests;
+
+-- ===== escala flexível (várias vagas e quem ainda não entrou)
+reset role;
+insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
+  ('00000000-0000-4000-8000-0000000000fa', 'simone@x.test', now(), '{"full_name":"Simone"}');
+select pg_temp.as_user(:marcos);
+insert into public.pending_members (ministry_id, name, title, instruments) values (:ministry, 'Simone', 'Back vocal', '{Vocal}');
+insert into public.rehearsal_roles (rehearsal_id, role) values (:domingo, 'back_vocal'), (:domingo, 'back_vocal');
+select pg_temp.check((select count(*) from public.rehearsal_roles where rehearsal_id = :domingo and role = 'back_vocal') = 3, 'ensaio aceita 3 vagas de back vocal');
+update public.rehearsal_roles set pending_member_id = (select id from public.pending_members where name = 'Simone')
+ where id = (select id from public.rehearsal_roles where rehearsal_id = :domingo and role = 'back_vocal' and member_id is null order by created_at, id limit 1);
+select pg_temp.check((select count(*) from public.rehearsal_roles where guest_name = 'Simone') = 1, 'líder escala quem ainda não entrou');
+select pg_temp.fails($$update public.rehearsal_roles set guest_name = 'Outro', pending_member_id = null, member_id = '00000000-0000-4000-8000-0000000000a5' where guest_name = 'Simone' and false; insert into public.rehearsal_roles (rehearsal_id, role, pending_member_id) values ('30000000-0000-4000-8000-000000000001', 'baixo', gen_random_uuid())$$, 'não escala cadastro inexistente');
+update public.pending_members set name = 'Simone Alves' where name = 'Simone';
+select pg_temp.check((select count(*) from public.rehearsal_roles where guest_name = 'Simone Alves') = 1, 'nome na escala acompanha o cadastro');
+select pg_temp.as_user(:camila);
+select pg_temp.check((select count(*) from public.rehearsal_roles where guest_name = 'Simone Alves') = 1, 'membro vê o nome de quem ainda não entrou');
+select pg_temp.check((select count(*) from public.pending_members) = 0, 'mas não vê e-mail, telefone nem código');
+select pg_temp.as_user('00000000-0000-4000-8000-0000000000fa');
+reset role;
+select set_config('test.simone_token', (select token from public.pending_members where name = 'Simone Alves'), false);
+select pg_temp.as_user('00000000-0000-4000-8000-0000000000fa');
+select pg_temp.check((select public.join_ministry(current_setting('test.simone_token')) ->> 'status') = 'joined', 'Simone entra pelo link');
+select pg_temp.check((select count(*) from public.rehearsal_roles where member_id = auth.uid() and role = 'back_vocal') = 1, 'Simone já encontra a escala dela');
+select pg_temp.check((select count(*) from public.rehearsal_roles where guest_name is not null) = 0, 'vaga deixa de ser de convidado');
+update public.rehearsal_roles set status = 'confirmed' where member_id = auth.uid();
+select pg_temp.check((select status from public.rehearsal_roles where member_id = auth.uid()) = 'confirmed', 'Simone confirma presença');
+update public.rehearsal_roles set member_id = auth.uid() where role = 'bateria' and rehearsal_id = :domingo;
+select pg_temp.check((select count(*) from public.rehearsal_roles where member_id = auth.uid()) = 1, 'convidada não se escala em outra função');
+select pg_temp.as_user(:marcos);
+insert into public.pending_members (ministry_id, name) values (:ministry, 'Temporário');
+update public.rehearsal_roles set pending_member_id = (select id from public.pending_members where name = 'Temporário')
+ where id = (select id from public.rehearsal_roles where rehearsal_id = :domingo and role = 'back_vocal' and member_id is null and pending_member_id is null limit 1);
+delete from public.pending_members where name = 'Temporário';
+select pg_temp.check((select count(*) from public.rehearsal_roles where guest_name is not null or pending_member_id is not null) = 0, 'remover o cadastro libera a vaga');
+delete from public.rehearsal_roles where rehearsal_id = :domingo and role = 'back_vocal' and member_id is null;
+select pg_temp.check((select count(*) from public.rehearsal_roles where rehearsal_id = :domingo and role = 'back_vocal') >= 1, 'líder remove vagas extras');
+reset role;
+
 -- ===== excluir conta
 select pg_temp.as_user(:andre);
 select public.delete_my_account();

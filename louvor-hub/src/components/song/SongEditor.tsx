@@ -53,6 +53,7 @@ export function SongEditor({ initial, title, saving, onSave }: Props) {
     capo: initial?.capo ? String(initial.capo) : '',
     category: (initial?.category ?? 'Adoração') as SongCategory,
     youtubeUrl: initial?.youtubeUrl ?? '',
+    chartUrl: initial?.chartUrl ?? '',
     chordpro: initial?.chordpro ?? TEMPLATE,
   });
   const [selection, setSelection] = useState({ start: 0, end: 0 });
@@ -72,6 +73,7 @@ export function SongEditor({ initial, title, saving, onSave }: Props) {
     if (form.originalKey && !normalizeKey(form.originalKey)) e.originalKey = 'Tom inválido. Ex.: G, Bb, F#m.';
     if (form.bpm && !/^\d{2,3}$/.test(form.bpm)) e.bpm = 'BPM deve ser um número.';
     if (form.youtubeUrl && !/^https?:\/\//.test(form.youtubeUrl)) e.youtubeUrl = 'Use um link completo (https://…).';
+    if (form.chartUrl && !/^https?:\/\//.test(form.chartUrl)) e.chartUrl = 'Use um link completo (https://…).';
     setErrors(e);
     if (Object.keys(e).length) {
       Alert.alert('Confira os campos', Object.values(e)[0]);
@@ -90,6 +92,7 @@ export function SongEditor({ initial, title, saving, onSave }: Props) {
       capo: form.capo ? Number(form.capo) : null,
       category: form.category,
       youtubeUrl: form.youtubeUrl.trim() || null,
+      chartUrl: form.chartUrl.trim() || null,
       durationSec: initial?.durationSec ?? null,
       chordpro: body,
     });
@@ -169,6 +172,17 @@ export function SongEditor({ initial, title, saving, onSave }: Props) {
           autoCapitalize="none"
           keyboardType="url"
           error={errors.youtubeUrl}
+        />
+
+        <TextField
+          label="Link da cifra (opcional)"
+          value={form.chartUrl}
+          onChangeText={(v) => set('chartUrl', v)}
+          placeholder="https://www.cifraclub.com.br/…"
+          autoCapitalize="none"
+          keyboardType="url"
+          error={errors.chartUrl}
+          hint="O botão de cifra abre esta página. Sem link, abre a busca do Cifra Club."
         />
 
         <SegmentedTabs

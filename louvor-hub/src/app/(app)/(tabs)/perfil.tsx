@@ -1,10 +1,10 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { Bell, BellRing, Church, Clock, Guitar, HelpCircle, Lightbulb, LogOut, MessageCircle, Moon, Music, Pencil, Settings, ShieldCheck, Sparkles, Trash2, User, UserPlus } from 'lucide-react-native';
+import { Bell, BellRing, Church, Clock, Guitar, HelpCircle, Lightbulb, LogOut, MessageCircle, Moon, Music, Pencil, Settings, ShieldCheck, Sparkles, Trash2, User, UserPlus, Users } from 'lucide-react-native';
 import { useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 
-import { api, useAppUpdates, useJoinRequests, useMe } from '@/api';
+import { api, useAppUpdates, useJoinRequests, useMe, usePendingMembers } from '@/api';
 import { Avatar, HeroCard, IconButton, ListGroup, ListRow, Screen, SectionHeader, Sheet, Switch, Text } from '@/components/ui';
 import { askPermission, sendTestNotification } from '@/lib/notifications';
 import { REMINDER_OPTIONS, reminderLabel } from '@/lib/reminders';
@@ -18,6 +18,7 @@ export default function SettingsScreen() {
   const [sheet, setSheet] = useState<'reminder' | 'notation' | 'about' | null>(null);
   const leader = canManage(me.role);
   const joinRequests = useJoinRequests(me.ministry.id, leader);
+  const pendingMembers = usePendingMembers(me.ministry.id, leader);
   const updates = useAppUpdates();
   const newest = updates.data?.[0]?.createdAt;
   const hasNews = !!newest && (!prefs.lastSeenUpdateAt || newest > prefs.lastSeenUpdateAt);
@@ -141,6 +142,14 @@ export default function SettingsScreen() {
 
       <SectionHeader variant="overline" title="Ministério" style={{ marginTop: 20, marginBottom: 8, marginLeft: 4 }} />
       <ListGroup>
+        <ListRow
+          icon={Users}
+          accent="pink"
+          title="Integrantes"
+          subtitle={leader ? 'Cadastre pelo nome e envie o convite' : 'Quem faz parte da equipe'}
+          value={pendingMembers.data?.length ? `${pendingMembers.data.length} sem conta` : undefined}
+          onPress={() => router.push('/configuracoes/integrantes')}
+        />
         <ListRow icon={UserPlus} title="Convidar membros" value={joinRequests.data?.length ? `${joinRequests.data.length} pedido${joinRequests.data.length > 1 ? 's' : ''}` : undefined} onPress={() => router.push('/configuracoes/convidar')} />
         <ListRow icon={ShieldCheck} accent="blue" title="Permissões da equipe" value={leader ? undefined : 'Somente líderes'} onPress={() => router.push('/configuracoes/permissoes')} />
       </ListGroup>

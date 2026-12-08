@@ -1,46 +1,63 @@
-import * as Clipboard from 'expo-clipboard';
-import { Link2, UserMinus } from 'lucide-react-native';
+import { Trash2, UserMinus } from 'lucide-react-native';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { useMe, useMembers, type MemberWithProfile } from '@/api';
+import { useMe, useMembers, usePendingMembers, type RosterItem } from '@/api';
 import { Avatar, Button, Sheet, Text } from '@/components/ui';
-import { ROLE_META } from '@/lib/roles';
-import type { RoleKey } from '@/types/models';
+import { canManage, ROLE_META } from '@/lib/roles';
+import { guestProfile, type Profile, type SlotAssignee } from '@/types/models';
 import { useTheme } from '@/theme';
-import { Alert } from '@/lib/alert';
 
 type Props = {
-  role: RoleKey | null;
-  currentMemberId: string | null;
+  /** Vaga sendo editada; null fecha. */
+  slot: RosterItem | null;
   onClose: () => void;
-  onPick: (memberId: string | null) => void;
+  onPick: (who: SlotAssignee) => void;
+  onRemoveSlot?: () => void;
 };
 
-/** Escolhe quem vai tocar uma função. Mostra primeiro quem toca aquele instrumento. */
-export function MemberPickerSheet({ role, currentMemberId, onClose, onPick }: Props) {
+type Option = { key: string; who: Exclude<SlotAssignee, null>; profile: Profile; instruments: string[]; subtitle: string; guest: boolean };
+
+/** Escolhe quem vai ocupar uma vaga. Mostra primeiro quem toca aquele instrumento; inclui quem ainda não entrou no app. */
+export function MemberPickerSheet({ slot, onClose, onPick, onRemoveSlot }: Props) {
   const t = useTheme();
   const me = useMe();
   const members = useMembers(me.ministry.id);
-  if (!role) return null;
-  const meta = ROLE_META[role];
-  const all = members.data ?? [];
-  const plays = (m: MemberWithProfile) => m.instruments.includes(meta.instrument);
-  const sorted = [...all].sort((a, b) => Number(plays(b)) - Number(plays(a)) || a.profile.fullName.localeCompare(b.profile.fullName));
+  const pending = usePendingMembers(me.ministry.id, canManage(me.role));
+  if (!slot) return null;
+  const meta = ROLE_META[slot.role];
 
-  const copyInvite = async () => {
-    await Clipboard.setStringAsync(`Entre no ${me.ministry.name} (${me.ministry.church}) no Louvor Hub com o código ${me.ministry.inviteCode}`);
-    Alert.alert('Convite copiado', 'Envie o código para a pessoa entrar no ministério pelo app.');
-  };
+  const options: Option[] = [
+    ...(members.data ?? []).map((m) => ({
+      key: m.profileId,
+      who: { kind: 'member', id: m.profileId } as const,
+      profile: m.profile,
+      instruments: m.instruments,
+      subtitle: [m.profile.title, m.instruments.join(' · ')].filter(Boolean).join(' · ') || 'Sem instrumento',
+      guest: false,
+    })),
+    ...(pending.data ?? []).map((p) => ({
+      key: `guest:${p.id}`,
+      who: { kind: 'pending', id: p.id } as const,
+      profile: guestProfile(p.id, p.name),
+      instruments: p.instruments,
+      subtitle: `${p.title ?? p.instruments.join(' · ')}${p.title || p.instruments.length ? ' · ' : ''}ainda não entrou no app`,
+      guest: true,
+    })),
+  ];
+  const plays = (o: Option) => o.instruments.includes(meta.instrument);
+  const sorted = options.sort((a, b) => Number(plays(b)) - Number(plays(a)) || a.profile.fullName.localeCompare(b.profile.fullName));
+  const currentKey = slot.pendingMemberId ? `guest:${slot.pendingMemberId}` : slot.memberId;
+  const filled = !!currentKey;
 
   return (
     <Sheet visible onClose={onClose} title={`Escalar · ${meta.label}`}>
       <ScrollView style={{ maxHeight: 420 }} contentContainerStyle={{ gap: 4 }}>
-        {sorted.map((m) => {
-          const selected = m.profileId === currentMemberId;
+        {sorted.map((o) => {
+          const selected = o.key === currentKey;
           return (
             <Pressable
-              key={m.profileId}
-              onPress={() => onPick(m.profileId)}
+              key={o.key}
+              onPress={() => onPick(o.who)}
               accessibilityRole="button"
               accessibilityState={{ selected }}
               style={({ pressed }) => ({
@@ -53,14 +70,16 @@ export function MemberPickerSheet({ role, currentMemberId, onClose, onPick }: Pr
                 backgroundColor: selected ? t.colors.primarySoft : pressed ? t.colors.surfaceMuted : 'transparent',
               })}
             >
-              <Avatar profile={m.profile} size={38} />
+              <View style={{ opacity: o.guest ? 0.7 : 1 }}>
+                <Avatar profile={o.profile} size={38} />
+              </View>
               <View style={{ flex: 1 }}>
-                <Text variant="bodySemibold">{m.profile.fullName}</Text>
-                <Text variant="caption" color="textSecondary">
-                  {m.instruments.join(' · ') || 'Sem instrumento'}
+                <Text variant="bodySemibold">{o.profile.fullName}</Text>
+                <Text variant="caption" color="textSecondary" numberOfLines={1}>
+                  {o.subtitle}
                 </Text>
               </View>
-              {plays(m) ? (
+              {plays(o) ? (
                 <Text variant="caption" color="primary" weight="bold">
                   {meta.instrument}
                 </Text>
@@ -70,8 +89,8 @@ export function MemberPickerSheet({ role, currentMemberId, onClose, onPick }: Pr
         })}
       </ScrollView>
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
-        {currentMemberId ? <Button label="Deixar vago" icon={UserMinus} variant="muted" onPress={() => onPick(null)} style={{ flex: 1 }} /> : null}
-        <Button label="Copiar convite" icon={Link2} variant="soft" onPress={copyInvite} style={{ flex: 1 }} />
+        {filled ? <Button label="Deixar vago" icon={UserMinus} variant="muted" onPress={() => onPick(null)} style={{ flex: 1 }} /> : null}
+        {onRemoveSlot ? <Button label="Remover vaga" icon={Trash2} variant="danger" onPress={onRemoveSlot} style={{ flex: 1 }} /> : null}
       </View>
     </Sheet>
   );

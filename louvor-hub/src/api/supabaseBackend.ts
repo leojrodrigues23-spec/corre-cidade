@@ -9,8 +9,11 @@ import { ROLE_ORDER } from '@/lib/roleOrder';
 import { requireSupabase } from '@/lib/supabase';
 import { useAuth } from '@/store/auth';
 import { usePreferences } from '@/store/preferences';
+import { guestProfile } from '@/types/models';
 import type {
+  SlotAssignee,
   FeatureSuggestion,
+  PendingMember,
   MemberRole,
   Message,
   Ministry,
@@ -46,6 +49,30 @@ const toProfile = (r: Row): Profile => ({
   color: r.color,
   title: r.title,
 });
+const toPending = (r: Row): PendingMember => ({
+  id: r.id,
+  name: r.name,
+  title: r.title ?? null,
+  role: r.role,
+  instruments: r.instruments ?? [],
+  email: r.email ?? null,
+  phone: r.phone ?? null,
+  token: r.token,
+  invitedAt: r.invited_at ?? null,
+  createdAt: r.created_at,
+});
+
+const pendingRow = (p: Partial<{ name: string; title: string | null; role: MemberRole; instruments: string[]; email: string | null; phone: string | null }>) => {
+  const row: Row = {};
+  if (p.name !== undefined) row.name = p.name.trim();
+  if (p.title !== undefined) row.title = p.title?.trim() || null;
+  if (p.role !== undefined) row.role = p.role;
+  if (p.instruments !== undefined) row.instruments = p.instruments;
+  if (p.email !== undefined) row.email = p.email?.trim().toLowerCase() || null;
+  if (p.phone !== undefined) row.phone = p.phone?.replace(/\D/g, '') || null;
+  return row;
+};
+
 const toSuggestion = (r: Row): FeatureSuggestion => ({
   id: r.id,
   title: r.title,
@@ -74,6 +101,7 @@ const toSong = (r: Row): Song => ({
   capo: r.capo,
   category: r.category as SongCategory,
   youtubeUrl: r.youtube_url,
+  chartUrl: r.chart_url ?? null,
   durationSec: r.duration_sec,
   chordpro: r.chordpro,
   timesPlayed: r.times_played,
@@ -104,7 +132,12 @@ const toRole = (r: Row): RehearsalRole => ({
   role: r.role,
   memberId: r.member_id,
   status: r.status,
+  pendingMemberId: r.pending_member_id ?? null,
+  guestName: r.guest_name ?? null,
+  createdAt: r.created_at,
 });
+const slotRow = (who: SlotAssignee | undefined) =>
+  who?.kind === 'member' ? { member_id: who.id, pending_member_id: null } : who?.kind === 'pending' ? { member_id: null, pending_member_id: who.id } : { member_id: null, pending_member_id: null };
 const toMessage = (r: Row, mediaUrl: string | null): Message => ({
   id: r.id,
   rehearsalId: r.rehearsal_id,
@@ -263,6 +296,42 @@ export const supabaseBackend: Backend = {
 
   async rotateInviteCode(ministryId) {
     return unwrap(await sb().rpc('rotate_invite_code', { p_ministry: ministryId })) as string;
+  },
+
+  // ------------------------------------------------------------ integrantes cadastrados pelo nome
+  async listPendingMembers(ministryId) {
+    const rows = unwrap(await sb().from('pending_members').select('*').eq('ministry_id', ministryId).order('created_at')) as Row[];
+    return rows.map(toPending);
+  },
+
+  async addPendingMember(ministryId, input) {
+    const row = unwrap(
+      await sb().from('pending_members').insert({ ministry_id: ministryId, ...pendingRow(input) }).select('*').single(),
+      'Não foi possível cadastrar.',
+    ) as Row;
+    return toPending(row);
+  },
+
+  async updatePendingMember(id, patch) {
+    unwrap(await sb().from('pending_members').update(pendingRow(patch)).eq('id', id).select('id').single(), 'Não foi possível salvar.');
+  },
+
+  async deletePendingMember(id) {
+    unwrap(await sb().from('pending_members').delete().eq('id', id));
+  },
+
+  async markInviteSent(id) {
+    unwrap(await sb().from('pending_members').update({ invited_at: new Date().toISOString() }).eq('id', id));
+  },
+
+  async claimInvitesByEmail() {
+    const n = (unwrap(await sb().rpc('claim_invites_by_email')) as number) ?? 0;
+    return n;
+  },
+
+  async peekInvite(code) {
+    const r = unwrap(await sb().rpc('peek_invite', { p_code: code.trim() })) as Row | null;
+    return r ? { kind: r.kind, name: r.name ?? null, church: r.church, ministry: r.ministry } : null;
   },
 
   // ------------------------------------------------------------ sugestões / novidades
@@ -443,8 +512,11 @@ export const supabaseBackend: Backend = {
   async listRoster(rehearsalId) {
     const rows = unwrap(await sb().from('rehearsal_roles').select('*, member:profiles(*)').eq('rehearsal_id', rehearsalId)) as Row[];
     return rows
-      .map((r): RosterItem => ({ ...toRole(r), member: r.member ? toProfile(r.member) : null }))
-      .sort((a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role));
+      .map((r): RosterItem => ({
+        ...toRole(r),
+        member: r.member ? toProfile(r.member) : r.pending_member_id && r.guest_name ? guestProfile(r.pending_member_id, r.guest_name) : null,
+      }))
+      .sort((a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role) || (a.createdAt ?? '').localeCompare(b.createdAt ?? '') || a.id.localeCompare(b.id));
   },
 
   async setRoleStatus(roleId, status) {
@@ -452,13 +524,18 @@ export const supabaseBackend: Backend = {
     if (!rows.length) throw new Error('Você não tem permissão para fazer isso.');
   },
 
-  async assignRole(rehearsalId, role, memberId) {
-    const rows = unwrap(
-      await sb().from('rehearsal_roles').update({ member_id: memberId }).eq('rehearsal_id', rehearsalId).eq('role', role).select('id'),
-    ) as Row[];
-    if (!rows.length) {
-      unwrap(await sb().from('rehearsal_roles').insert({ rehearsal_id: rehearsalId, role, member_id: memberId }), 'Você não tem permissão para editar a escala.');
-    }
+  async assignSlot(roleId, who) {
+    const rows = unwrap(await sb().from('rehearsal_roles').update(slotRow(who)).eq('id', roleId).select('id')) as Row[];
+    if (!rows.length) throw new Error('Você não tem permissão para editar a escala.');
+  },
+
+  async addSlot(rehearsalId, role, who) {
+    unwrap(await sb().from('rehearsal_roles').insert({ rehearsal_id: rehearsalId, role, ...slotRow(who) }), 'Você não tem permissão para editar a escala.');
+  },
+
+  async removeSlot(roleId) {
+    const rows = unwrap(await sb().from('rehearsal_roles').delete().eq('id', roleId).select('id')) as Row[];
+    if (!rows.length) throw new Error('Você não tem permissão para editar a escala.');
   },
 
   // ------------------------------------------------------------ músicas
@@ -480,6 +557,7 @@ export const supabaseBackend: Backend = {
       capo: input.capo,
       category: input.category,
       youtube_url: input.youtubeUrl,
+      chart_url: input.chartUrl ?? null,
       duration_sec: input.durationSec,
       chordpro: input.chordpro,
     };

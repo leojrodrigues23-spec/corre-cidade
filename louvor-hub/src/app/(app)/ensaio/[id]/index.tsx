@@ -1,17 +1,17 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Check, Music, Pencil, Share2, X } from 'lucide-react-native';
+import { Check, Music, Pencil, Plus, Share2, X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Share, View } from 'react-native';
 import DraggableFlatList from 'react-native-draggable-flatlist';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
-  useAssignRole,
   useMe,
   useRehearsal,
   useRemoveFromSetlist,
   useReorderSetlist,
   useRoster,
+  useRosterActions,
   useSetlist,
   useSetRoleStatus,
   type RosterItem,
@@ -35,8 +35,8 @@ import {
   Text,
 } from '@/components/ui';
 import { formatLongDate, formatTimeRange, plural } from '@/lib/format';
-import { canManage, ROLE_META } from '@/lib/roles';
-import type { RoleKey } from '@/types/models';
+import { canManage, ROLE_META, ROLE_ORDER } from '@/lib/roles';
+import { isGuestProfile } from '@/types/models';
 import { useTheme } from '@/theme';
 import { Alert } from '@/lib/alert';
 
@@ -179,7 +179,7 @@ function RosterTab({ rehearsalId, isLeader }: { rehearsalId: string; isLeader: b
   const roster = useRoster(rehearsalId);
   const rehearsal = useRehearsal(rehearsalId);
   const setStatus = useSetRoleStatus(rehearsalId);
-  const assign = useAssignRole(rehearsalId);
+  const slots = useRosterActions(rehearsalId);
   const [picking, setPicking] = useState<RosterItem | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [statusSheet, setStatusSheet] = useState<RosterItem | null>(null);
@@ -199,7 +199,10 @@ function RosterTab({ rehearsalId, isLeader }: { rehearsalId: string; isLeader: b
 
   const share = () => {
     const r = rehearsal.data;
-    const lines = items.map((i) => `• ${ROLE_META[i.role].label}: ${i.member?.fullName ?? 'vago'}${i.member ? ` (${i.status === 'confirmed' ? '✓' : i.status === 'declined' ? '✗' : '…'})` : ''}`);
+    const lines = items.map(
+      (i) =>
+        `• ${ROLE_META[i.role].label}: ${i.member?.fullName ?? 'vago'}${i.member && !isGuestProfile(i.member) ? ` (${i.status === 'confirmed' ? '✓' : i.status === 'declined' ? '✗' : '…'})` : ''}`,
+    );
     Share.share({ message: `Escala — ${r?.title ?? 'Ensaio'}\n${r ? formatLongDate(r.startsAt) : ''}\n\n${lines.join('\n')}` });
   };
 
@@ -286,32 +289,65 @@ function RosterTab({ rehearsalId, isLeader }: { rehearsalId: string; isLeader: b
         {isLeader ? <Button label="Editar Escala" icon={Pencil} variant="dark" size="lg" style={{ flex: 1, borderRadius: t.radii.lg }} onPress={() => setEditOpen(true)} /> : null}
       </View>
 
-      {/* Editar escala: lista de funções */}
+      {/* Editar escala: vagas + abrir novas vagas */}
       <Sheet visible={editOpen} onClose={() => setEditOpen(false)} title="Editar Escala">
-        <ListGroup>
-          {items.map((i) => (
-            <ListRow
-              key={i.id}
-              icon={ROLE_META[i.role].icon}
-              accent="slate"
-              title={ROLE_META[i.role].label}
-              value={i.member?.fullName ?? 'Vago'}
-              onPress={() => {
-                setEditOpen(false);
-                setPicking(i);
-              }}
-            />
-          ))}
-        </ListGroup>
+        <ScrollView style={{ maxHeight: 520 }} contentContainerStyle={{ gap: 14 }}>
+          <ListGroup>
+            {items.map((i) => (
+              <ListRow
+                key={i.id}
+                icon={ROLE_META[i.role].icon}
+                accent="slate"
+                title={ROLE_META[i.role].label}
+                value={i.member ? `${i.member.fullName}${isGuestProfile(i.member) ? ' *' : ''}` : 'Vago'}
+                onPress={() => {
+                  setEditOpen(false);
+                  setPicking(i);
+                }}
+              />
+            ))}
+          </ListGroup>
+          {items.some((i) => isGuestProfile(i.member)) ? (
+            <Text variant="caption" color="textMuted">
+              * Ainda não entrou no app. Quando entrar pelo convite, a vaga passa a ser dela.
+            </Text>
+          ) : null}
+          <View style={{ gap: 8 }}>
+            <Text variant="caption" weight="bold" color="textSecondary">
+              Abrir mais uma vaga
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {ROLE_ORDER.map((role) => (
+                <Button
+                  key={role}
+                  label={ROLE_META[role].label}
+                  icon={Plus}
+                  size="sm"
+                  variant="soft"
+                  loading={slots.add.isPending && slots.add.variables?.role === role}
+                  onPress={() => slots.add.mutate({ role })}
+                />
+              ))}
+            </View>
+          </View>
+        </ScrollView>
       </Sheet>
 
       <MemberPickerSheet
-        role={(picking?.role as RoleKey) ?? null}
-        currentMemberId={picking?.memberId ?? null}
+        slot={picking}
         onClose={() => setPicking(null)}
-        onPick={(memberId) => {
-          if (picking) assign.mutate({ role: picking.role, memberId });
+        onPick={(who) => {
+          if (picking) slots.assign.mutate({ roleId: picking.id, who });
           setPicking(null);
+        }}
+        onRemoveSlot={() => {
+          if (!picking) return;
+          const slot = picking;
+          setPicking(null);
+          Alert.alert(`Remover a vaga de ${ROLE_META[slot.role].label}?`, slot.member ? `${slot.member.fullName} sai da escala deste ensaio.` : 'A vaga deixa de aparecer na escala.', [
+            { text: 'Cancelar', style: 'cancel' },
+            { text: 'Remover', style: 'destructive', onPress: () => slots.remove.mutate(slot.id) },
+          ]);
         }}
       />
 

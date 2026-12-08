@@ -85,6 +85,8 @@ export const GUIDE: GuideSection[] = [
     leaderSteps: [
       'Toque em uma função para escolher quem vai tocar. Quem toca aquele instrumento aparece primeiro.',
       'Use Deixar vago para tirar alguém da função.',
+      'Precisa de mais vozes? Em Editar Escala, toque em + Back Vocal (ou outra função) para abrir mais uma vaga.',
+      'Dá para escalar quem ainda não entrou no app. Quando a pessoa entrar pelo convite, a escala já é dela.',
     ],
   },
   {
@@ -132,7 +134,10 @@ export const GUIDE: GuideSection[] = [
       'Participa de mais de uma igreja? Troque em Perfil → Igreja e ministério.',
     ],
     leaderSteps: [
-      'Em Perfil → Convidar membros, compartilhe o link pelo WhatsApp.',
+      'Em Perfil → Integrantes, cadastre a equipe pelo nome, com a função e o papel de cada um.',
+      'Abra a pessoa, coloque o e-mail ou o WhatsApp e toque em Enviar: ela recebe um link só dela e entra já com a função certa.',
+      'Se a pessoa criar a conta com o e-mail que você cadastrou, ela entra na equipe sozinha.',
+      'Em Perfil → Convidar membros, compartilhe o link geral pelo WhatsApp.',
       'Escolha se quem usa o link entra direto ou precisa da sua aprovação. Os pedidos aparecem na mesma tela.',
       'Em Permissões da equipe, defina quem é líder (pode organizar ensaios e escalas).',
     ],

@@ -1,5 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
-import { Check, Copy, Link2, RefreshCw, Share2, ShieldCheck, UserCheck, X, Zap, type LucideIcon } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { Check, Copy, Link2, RefreshCw, Share2, ShieldCheck, UserCheck, Users, X, Zap, type LucideIcon } from 'lucide-react-native';
 import { Pressable, Share, View } from 'react-native';
 
 import { useJoinRequests, useMe, useMinistrySettings, useRespondJoinRequest } from '@/api';
@@ -123,6 +124,21 @@ export default function InviteScreen() {
           />
         </View>
       </View>
+
+      {leader ? (
+        <Card padding={14} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', marginTop: 18 }}>
+          <IconTile icon={Users} accent="pink" size={40} />
+          <View style={{ flex: 1 }}>
+            <Text variant="bodySemibold" weight="bold">
+              Prefere cadastrar pelo nome?
+            </Text>
+            <Text variant="caption" color="textSecondary">
+              Cadastre cada pessoa com a função e mande um convite individual por WhatsApp ou e-mail.
+            </Text>
+          </View>
+          <Button label="Abrir" size="sm" variant="soft" onPress={() => router.push('/configuracoes/integrantes')} />
+        </Card>
+      ) : null}
 
       <SectionHeader variant="overline" title="Quem usa o convite" style={{ marginTop: 24, marginBottom: 8, marginLeft: 4 }} />
       <View style={{ gap: 10 }}>

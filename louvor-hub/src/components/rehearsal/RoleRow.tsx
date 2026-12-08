@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import type { RosterItem } from '@/api';
 import { Avatar, StatusChip, Text } from '@/components/ui';
 import { ROLE_META } from '@/lib/roles';
+import { isGuestProfile } from '@/types/models';
 import { useTheme } from '@/theme';
 
 type Props = { item: RosterItem; canManage: boolean; isMe: boolean; onInvite: () => void; onPressStatus?: () => void };
@@ -13,6 +14,7 @@ export function RoleRow({ item, canManage, isMe, onInvite, onPressStatus }: Prop
   const meta = ROLE_META[item.role];
   const Icon = meta.icon;
   const vacant = !item.member;
+  const guest = isGuestProfile(item.member);
   return (
     <View
       accessibilityLabel={`${meta.label}: ${vacant ? 'vago' : `${item.member!.fullName}, ${item.status}`}`}
@@ -36,11 +38,16 @@ export function RoleRow({ item, canManage, isMe, onInvite, onPressStatus }: Prop
             {isMe ? <Text variant="caption" color="primary"> (você)</Text> : null}
           </Text>
         )}
+        {guest ? (
+          <Text variant="caption" color="textMuted">
+            Ainda não entrou no app
+          </Text>
+        ) : null}
       </View>
       {vacant ? (
         canManage ? <StatusChip status="invite" onPress={onInvite} /> : <Text variant="caption" color="textMuted">Aberta</Text>
       ) : (
-        <StatusChip status={item.status} indicator="icon" onPress={isMe ? onPressStatus : undefined} />
+        guest ? null : <StatusChip status={item.status} indicator="icon" onPress={isMe ? onPressStatus : undefined} />
       )}
     </View>
   );

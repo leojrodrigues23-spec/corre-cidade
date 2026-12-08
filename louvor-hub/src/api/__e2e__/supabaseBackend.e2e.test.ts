@@ -69,7 +69,8 @@ describeE2E('supabaseBackend (e2e)', () => {
     const roster = await api.listRoster(DOMINGO);
     expect(roster.map((r) => r.role)).toEqual(['vocal_principal', 'back_vocal', 'guitarra', 'violao', 'baixo', 'teclado', 'bateria']);
     expect(roster.find((r) => r.role === 'violao')!.member).toBeNull();
-    await api.assignRole(DOMINGO, 'violao', marcos);
+    const slot = (await api.listRoster(DOMINGO)).find((r) => r.role === 'violao')!;
+    await api.assignSlot(slot.id, { kind: 'member', id: marcos });
     const violao = (await api.listRoster(DOMINGO)).find((r) => r.role === 'violao')!;
     expect(violao.member?.fullName).toBe('Marcos Silva');
     expect(violao.status).toBe('pending');

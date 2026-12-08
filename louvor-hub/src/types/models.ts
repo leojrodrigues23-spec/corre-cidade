@@ -34,6 +34,26 @@ export type FeatureSuggestion = {
 export type AppUpdate = { id: string; title: string; body: string; fromSuggestion: boolean; createdAt: string };
 export type JoinResult = { status: 'joined' | 'pending'; ministryId: string; church: string; name: string };
 
+/** Integrante cadastrado pelo líder (só com o nome), ainda sem conta no app. */
+export type PendingMember = {
+  id: string;
+  name: string;
+  title: string | null;
+  role: MemberRole;
+  instruments: string[];
+  email: string | null;
+  /** Só dígitos, com DDI (ex.: 5511999990000). */
+  phone: string | null;
+  /** Código do convite individual. */
+  token: string;
+  invitedAt: string | null;
+  createdAt: string;
+};
+export type PendingMemberInput = { name: string; title?: string | null; role?: MemberRole; instruments?: string[]; email?: string | null; phone?: string | null };
+
+/** O que um link de convite mostra antes de a pessoa entrar. */
+export type InvitePeek = { kind: 'personal' | 'ministry'; name: string | null; church: string; ministry: string };
+
 export type Profile = {
   id: string;
   fullName: string;
@@ -66,6 +86,8 @@ export type Song = {
   capo: number | null;
   category: SongCategory;
   youtubeUrl: string | null;
+  /** Página da cifra (Cifra Club etc.), aberta no navegador. */
+  chartUrl?: string | null;
   durationSec: number | null;
   chordpro: string;
   timesPlayed: number;
@@ -101,7 +123,25 @@ export type RehearsalRole = {
   role: RoleKey;
   memberId: string | null;
   status: PresenceStatus;
+  /** Escalado(a) que foi cadastrado(a) pelo nome e ainda não entrou no app. */
+  pendingMemberId?: string | null;
+  guestName?: string | null;
+  createdAt?: string;
 };
+
+/** Quem ocupa uma vaga da escala. */
+export type SlotAssignee = { kind: 'member'; id: string } | { kind: 'pending'; id: string } | null;
+
+/** Perfil "de mentira" para mostrar na escala quem ainda não entrou no app. */
+export const guestProfile = (pendingMemberId: string, name: string): Profile => ({
+  id: `guest:${pendingMemberId}`,
+  fullName: name,
+  displayName: name,
+  avatarUrl: null,
+  color: 'slate',
+  title: null,
+});
+export const isGuestProfile = (p: Profile | null | undefined) => !!p?.id.startsWith('guest:');
 
 export type Message = {
   id: string;

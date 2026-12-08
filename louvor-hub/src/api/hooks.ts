@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { MemberRole, Message, PresenceStatus, RehearsalSong, RoleKey, SuggestionStatus } from '@/types/models';
+import type { MemberRole, Message, PendingMemberInput, PresenceStatus, RehearsalSong, RoleKey, SlotAssignee, SuggestionStatus } from '@/types/models';
 
 import { api } from './client';
 import type { NewMessage, NewRehearsal, SetlistItem, SongInput } from './types';
@@ -8,6 +8,7 @@ import type { NewMessage, NewRehearsal, SetlistItem, SongInput } from './types';
 export const qk = {
   session: ['session'] as const,
   members: (m: string) => ['members', m] as const,
+  pendingMembers: (m: string) => ['pendingMembers', m] as const,
   rehearsals: (m: string) => ['rehearsals', m] as const,
   rehearsal: (id: string) => ['rehearsal', id] as const,
   setlist: (id: string) => ['setlist', id] as const,
@@ -94,6 +95,32 @@ export function useRespondJoinRequest(ministryId: string) {
       qc.invalidateQueries({ queryKey: qk.members(ministryId) });
     },
   });
+}
+
+export const usePendingMembers = (ministryId: string, enabled = true) =>
+  useQuery({ queryKey: qk.pendingMembers(ministryId), queryFn: () => api.listPendingMembers(ministryId), enabled: enabled && !!ministryId });
+
+export function usePendingMemberActions(ministryId: string) {
+  const qc = useQueryClient();
+  const refresh = () => qc.invalidateQueries({ queryKey: qk.pendingMembers(ministryId) });
+  return {
+    add: useMutation({
+      mutationFn: (input: PendingMemberInput) => api.addPendingMember(ministryId, input),
+      meta: { errorTitle: 'Não foi possível cadastrar' },
+      onSettled: refresh,
+    }),
+    update: useMutation({
+      mutationFn: (v: { id: string; patch: Partial<PendingMemberInput> }) => api.updatePendingMember(v.id, v.patch),
+      meta: { errorTitle: 'Não foi possível salvar' },
+      onSettled: refresh,
+    }),
+    remove: useMutation({
+      mutationFn: (id: string) => api.deletePendingMember(id),
+      meta: { errorTitle: 'Não foi possível remover' },
+      onSettled: refresh,
+    }),
+    markSent: useMutation({ mutationFn: (id: string) => api.markInviteSent(id), onSettled: refresh }),
+  };
 }
 
 export function useMinistrySettings(ministryId: string) {
@@ -193,16 +220,29 @@ export function useSetRoleStatus(rehearsalId: string) {
   });
 }
 
-export function useAssignRole(rehearsalId: string) {
+export function useRosterActions(rehearsalId: string) {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (v: { role: RoleKey; memberId: string | null }) => api.assignRole(rehearsalId, v.role, v.memberId),
-    meta: { errorTitle: 'Não foi possível editar a escala' },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: qk.roster(rehearsalId) });
-      qc.invalidateQueries({ queryKey: ['rehearsals'] });
-    },
-  });
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: qk.roster(rehearsalId) });
+    qc.invalidateQueries({ queryKey: ['rehearsals'] });
+  };
+  return {
+    assign: useMutation({
+      mutationFn: (v: { roleId: string; who: SlotAssignee }) => api.assignSlot(v.roleId, v.who),
+      meta: { errorTitle: 'Não foi possível editar a escala' },
+      onSettled: refresh,
+    }),
+    add: useMutation({
+      mutationFn: (v: { role: RoleKey; who?: SlotAssignee }) => api.addSlot(rehearsalId, v.role, v.who),
+      meta: { errorTitle: 'Não foi possível abrir a vaga' },
+      onSettled: refresh,
+    }),
+    remove: useMutation({
+      mutationFn: (roleId: string) => api.removeSlot(roleId),
+      meta: { errorTitle: 'Não foi possível remover a vaga' },
+      onSettled: refresh,
+    }),
+  };
 }
 
 // ---------------------------------------------------------------- músicas
