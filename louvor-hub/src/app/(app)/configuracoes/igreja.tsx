@@ -50,10 +50,14 @@ export default function ChurchScreen() {
             disabled={code.trim().length < 4}
             onPress={() =>
               join.mutate(code, {
-                onSuccess: (m) => {
+                onSuccess: (r) => {
                   setCode('');
-                  switchTo(m.id);
-                  Alert.alert('Tudo certo!', `Você agora faz parte de ${m.church}.`);
+                  if (r.status === 'pending') {
+                    Alert.alert('Pedido enviado', `Um líder de ${r.church} precisa aprovar sua entrada. Você recebe um aviso quando for aceito.`);
+                    return;
+                  }
+                  switchTo(r.ministryId);
+                  Alert.alert('Tudo certo!', `Você agora faz parte de ${r.church}.`);
                 },
                 onError: (e) => Alert.alert('Não foi possível entrar', e instanceof Error ? e.message : 'Tente novamente.'),
               })

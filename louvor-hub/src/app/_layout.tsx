@@ -16,7 +16,9 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useSession } from '@/api';
+import { UpdateBanner } from '@/components/UpdateBanner';
 import { ErrorState } from '@/components/ui';
+import { usePendingInvite } from '@/hooks/usePendingInvite';
 import { startAuthListener, useAuth } from '@/store/auth';
 import { useTheme } from '@/theme';
 import { Alert } from '@/lib/alert';
@@ -29,6 +31,7 @@ function RootNavigator() {
   const auth = useAuth();
   const signedIn = auth.status === 'signed_in';
   const session = useSession(signedIn);
+  usePendingInvite(signedIn);
   const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold });
 
   // Ao trocar de usuário (login/logout), descarta os dados em cache
@@ -70,7 +73,9 @@ function RootNavigator() {
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
         <Stack.Screen name="auth/callback" />
+        <Stack.Screen name="convite/[code]" />
       </Stack>
+      <UpdateBanner />
     </ThemeProvider>
   );
 }

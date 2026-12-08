@@ -40,7 +40,7 @@ select pg_temp.check((select count(*) from public.messages) = 0, 'intruso não l
 select pg_temp.check((select count(*) from public.profiles) = 1, 'intruso só vê o próprio perfil');
 select pg_temp.fails($$insert into public.messages (rehearsal_id, author_id, type, content) values ('30000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-0000000000ff', 'text', 'oi')$$, 'intruso não escreve no chat');
 select pg_temp.fails($$select public.join_ministry('CODIGO-ERRADO')$$, 'código inválido é recusado');
-select pg_temp.check((select (public.join_ministry('novavida-7k2')).id) = :ministry, 'entra com código (sem diferenciar maiúsculas)');
+select pg_temp.check((select public.join_ministry('novavida-7k2') ->> 'status') = 'joined', 'entra com código (sem diferenciar maiúsculas)');
 select pg_temp.check((select role from public.ministry_members where profile_id = auth.uid()) = 'member', 'quem entra por código vira membro');
 select pg_temp.check((select count(*) from public.songs) = 11, 'novo membro passa a ver o repertório');
 select pg_temp.fails($$update public.ministry_members set role = 'admin' where profile_id = auth.uid()$$, 'membro não se promove');
@@ -158,6 +158,36 @@ update public.notifications set read_at = now() where profile_id = auth.uid();
 select pg_temp.check((select count(*) from public.notifications where read_at is null) = 0, 'marca como lidas');
 select pg_temp.fails($$select public.enqueue_reminders()$$, 'usuário não dispara lembretes manualmente');
 select pg_temp.fails($$insert into public.notifications (profile_id, kind, title, body) values ('00000000-0000-4000-8000-0000000000a1', 'chat', 'x', 'spam')$$, 'usuário não cria notificação para outro');
+
+-- ===== convite com aprovação
+reset role;
+insert into auth.users (id, email, raw_user_meta_data) values ('00000000-0000-4000-8000-0000000000fe', 'novo@x.test', '{"full_name":"Pedro Novo"}');
+select pg_temp.as_user('00000000-0000-4000-8000-0000000000ff'); -- entrou como membro lá em cima
+update public.ministries set join_requires_approval = true where id = :ministry;
+select pg_temp.check((select not join_requires_approval from public.ministries where id = :ministry), 'membro não muda a regra de entrada');
+select pg_temp.fails($$select public.list_join_requests('10000000-0000-4000-8000-000000000001')$$, 'membro não vê pedidos');
+select pg_temp.as_user(:andre);
+update public.ministries set join_requires_approval = true where id = :ministry;
+select pg_temp.check((select join_requires_approval from public.ministries where id = :ministry), 'admin liga a aprovação');
+select pg_temp.as_user('00000000-0000-4000-8000-0000000000fe');
+select pg_temp.check((select public.join_ministry('NOVAVIDA-7K2') ->> 'status') = 'pending', 'com aprovação, o convite vira pedido');
+select pg_temp.check((select public.join_ministry('NOVAVIDA-7K2') ->> 'status') = 'pending', 'pedir de novo não duplica');
+select pg_temp.check((select count(*) from public.songs) = 0, 'quem aguarda não vê o repertório');
+select pg_temp.check((select count(*) from public.rehearsals) = 0, 'quem aguarda não vê ensaios');
+select pg_temp.check((select church from public.my_join_requests()) = 'IB Nova Vida', 'quem aguarda vê o próprio pedido');
+select pg_temp.fails($$select public.respond_join_request('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-0000000000fe', true)$$, 'não se autoaprova');
+select pg_temp.as_user(:andre);
+select pg_temp.check((select count(*) from public.notifications where kind = 'join_request') = 1, 'admin recebe aviso do pedido');
+select pg_temp.check((select full_name from public.list_join_requests(:ministry)) = 'Pedro Novo', 'admin vê o pedido com o nome');
+select public.respond_join_request(:ministry, '00000000-0000-4000-8000-0000000000fe', true);
+select pg_temp.as_user('00000000-0000-4000-8000-0000000000fe');
+select pg_temp.check((select count(*) from public.songs) = 11, 'aceito, passa a ver o repertório');
+select pg_temp.check((select role from public.ministry_members where profile_id = auth.uid()) = 'member', 'aceito entra como membro');
+select pg_temp.check((select count(*) from public.notifications where kind = 'join_approved') = 1, 'recebe aviso de aprovado');
+select pg_temp.check((select count(*) from public.my_join_requests()) = 0, 'pedido some depois de aceito');
+select pg_temp.as_user(:andre);
+select pg_temp.fails($$select public.respond_join_request('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-0000000000fe', true)$$, 'pedido já respondido não existe mais');
+update public.ministries set join_requires_approval = false where id = :ministry;
 
 -- ===== excluir conta
 select pg_temp.as_user(:andre);

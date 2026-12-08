@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { sendMagicLink, sendPasswordReset, signInWithPassword } from '@/api/auth';
 import { AuthHero } from '@/components/brand/AuthHero';
+import { InviteNotice } from '@/components/brand/InviteNotice';
 import { GoogleButton, OrDivider } from '@/components/brand/GoogleButton';
 import { Button, Card, EmptyState, SegmentedTabs, Text, TextField, KeyboardAware } from '@/components/ui';
 import { useTheme } from '@/theme';
@@ -56,6 +57,7 @@ export default function SignInScreen() {
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
         <AuthHero title="Bem-vindo(a)!" subtitle="Ensaios, escala, cifras e o chat da sua equipe de louvor num só lugar." />
         <View style={{ padding: t.spacing.screen, gap: 16, marginTop: -6 }}>
+          <InviteNotice />
           {sentTo ? (
             <Card>
               <EmptyState

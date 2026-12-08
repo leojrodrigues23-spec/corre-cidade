@@ -17,6 +17,8 @@ export const qk = {
   messages: (id: string) => ['messages', id] as const,
   notifications: ['notifications'] as const,
   notificationSettings: ['notification-settings'] as const,
+  joinRequests: (m: string) => ['join-requests', m] as const,
+  myJoinRequests: ['my-join-requests'] as const,
 };
 
 // ---------------------------------------------------------------- sessão
@@ -61,7 +63,50 @@ export function useSetMemberRole(ministryId: string) {
 
 export function useJoinMinistry() {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: (code: string) => api.joinMinistry(code), onSuccess: () => qc.invalidateQueries({ queryKey: qk.session }) });
+  return useMutation({
+    mutationFn: (code: string) => api.joinMinistry(code),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.session });
+      qc.invalidateQueries({ queryKey: qk.myJoinRequests });
+    },
+  });
+}
+
+// ---------------------------------------------------------------- convites e pedidos
+/** Meus pedidos aguardando aprovação; confere de tempos em tempos se já fui aceito. */
+export const useMyJoinRequests = (enabled = true) =>
+  useQuery({ queryKey: qk.myJoinRequests, queryFn: () => api.myJoinRequests(), enabled, refetchInterval: 15_000 });
+
+export const useJoinRequests = (ministryId: string, enabled = true) =>
+  useQuery({ queryKey: qk.joinRequests(ministryId), queryFn: () => api.listJoinRequests(ministryId), enabled, refetchInterval: 30_000 });
+
+export function useRespondJoinRequest(ministryId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { profileId: string; accept: boolean }) => api.respondJoinRequest(ministryId, v.profileId, v.accept),
+    meta: { errorTitle: 'Não foi possível responder' },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: qk.joinRequests(ministryId) });
+      qc.invalidateQueries({ queryKey: qk.members(ministryId) });
+    },
+  });
+}
+
+export function useMinistrySettings(ministryId: string) {
+  const qc = useQueryClient();
+  const refresh = () => qc.invalidateQueries({ queryKey: qk.session });
+  return {
+    setApproval: useMutation({
+      mutationFn: (value: boolean) => api.setJoinRequiresApproval(ministryId, value),
+      meta: { errorTitle: 'Não foi possível salvar' },
+      onSettled: refresh,
+    }),
+    rotateCode: useMutation({
+      mutationFn: () => api.rotateInviteCode(ministryId),
+      meta: { errorTitle: 'Não foi possível gerar outro código' },
+      onSettled: refresh,
+    }),
+  };
 }
 
 // ---------------------------------------------------------------- ensaios

@@ -1,5 +1,8 @@
 import type {
   AppNotification,
+  JoinRequest,
+  JoinResult,
+  PendingJoin,
   NotificationSettings,
   MemberRole,
   Message,
@@ -63,8 +66,18 @@ export interface Backend {
   updateProfile(patch: Partial<Pick<Profile, 'fullName' | 'displayName' | 'avatarUrl' | 'title'>> & { localAvatarUri?: string }): Promise<Profile>;
   updateMyInstruments(ministryId: string, instruments: string[]): Promise<void>;
   setMemberRole(ministryId: string, profileId: string, role: MemberRole): Promise<void>;
-  /** Entra num ministério pelo código de convite. */
-  joinMinistry(code: string): Promise<Ministry>;
+  /** Usa o código de convite: entra direto ou fica aguardando aprovação. */
+  joinMinistry(code: string): Promise<JoinResult>;
+  /** Meus pedidos aguardando aprovação. */
+  myJoinRequests(): Promise<PendingJoin[]>;
+  cancelJoinRequest(ministryId: string): Promise<void>;
+  /** Pedidos pendentes do ministério (líderes). */
+  listJoinRequests(ministryId: string): Promise<JoinRequest[]>;
+  respondJoinRequest(ministryId: string, profileId: string, accept: boolean): Promise<void>;
+  /** Administrador: convite entra direto (false) ou precisa de aprovação (true). */
+  setJoinRequiresApproval(ministryId: string, value: boolean): Promise<void>;
+  /** Gera um código novo; o antigo deixa de funcionar. */
+  rotateInviteCode(ministryId: string): Promise<string>;
   /** Cria um ministério; quem cria vira administrador. */
   createMinistry(church: string, shortName: string): Promise<Ministry>;
   signOut(): Promise<void>;

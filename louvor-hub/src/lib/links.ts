@@ -1,6 +1,12 @@
+import { Platform } from 'react-native';
+
 /** Abre só a BUSCA do Cifra Club (sem scraping nem importação de conteúdo). */
 export const cifraClubSearchUrl = (title: string, artist: string) =>
   `https://www.cifraclub.com.br/?q=${encodeURIComponent(`${title} ${artist}`.trim())}`;
 
-/** Link de convite do ministério (deep link do app). */
-export const inviteLink = (code: string) => `louvorhub://convite/${encodeURIComponent(code)}`;
+/** Endereço público do app (PWA). */
+export const APP_URL =
+  Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : 'https://louvor-hub.expo.app';
+
+/** Link de convite: abre o app no navegador (ou o app instalado) já com o código. */
+export const inviteLink = (code: string) => `${APP_URL}/convite/${encodeURIComponent(code)}`;

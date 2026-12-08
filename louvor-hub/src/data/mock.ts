@@ -20,7 +20,7 @@ export const MINISTRY_ID = 'min-nova-vida';
 export const ME_ID = 'u-marcos';
 
 export const ministries: Ministry[] = [
-  { id: MINISTRY_ID, name: 'Ministério de Louvor', church: 'IB Nova Vida', shortName: 'Nova Vida', inviteCode: 'NOVAVIDA-7K2' },
+  { id: MINISTRY_ID, name: 'Ministério de Louvor', church: 'IB Nova Vida', shortName: 'Nova Vida', inviteCode: 'NOVAVIDA-7K2', joinRequiresApproval: false },
 ];
 
 export const profiles: Profile[] = [

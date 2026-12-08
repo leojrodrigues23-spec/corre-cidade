@@ -20,6 +20,8 @@ const db = {
   rehearsalSongs: clone(mock.rehearsalSongs),
   rehearsalRoles: clone(mock.rehearsalRoles),
   messages: clone(mock.messages),
+  // pedido de exemplo para o líder ver a tela de aprovação
+  joinRequests: [{ ministryId: mock.ministries[0].id, profileId: 'p-pedido', fullName: 'Rafael Souza', avatarUrl: null as string | null, createdAt: new Date().toISOString() }],
 };
 
 const notifSettings = { rehearsalNotifications: true, chatNotifications: true, reminderMinutes: 1440 };
@@ -87,15 +89,53 @@ export const mockBackend: Backend = {
     await wait(400);
     const ministry = db.ministries.find((x) => x.inviteCode.toUpperCase() === code.trim().toUpperCase());
     if (!ministry) throw new Error('Código de convite inválido ou expirado.');
-    if (!db.members.some((m) => m.ministryId === ministry.id && m.profileId === mock.ME_ID)) {
-      db.members.push({ ministryId: ministry.id, profileId: mock.ME_ID, role: 'member', instruments: [] });
+    const base = { ministryId: ministry.id, church: ministry.church, name: ministry.name };
+    if (db.members.some((m) => m.ministryId === ministry.id && m.profileId === mock.ME_ID)) return { status: 'joined', ...base };
+    if (ministry.joinRequiresApproval) return { status: 'pending', ...base };
+    db.members.push({ ministryId: ministry.id, profileId: mock.ME_ID, role: 'member', instruments: [] });
+    return { status: 'joined', ...base };
+  },
+
+  async myJoinRequests() {
+    await wait();
+    return [];
+  },
+
+  async cancelJoinRequest() {
+    await wait();
+  },
+
+  async listJoinRequests(ministryId) {
+    await wait();
+    return clone(db.joinRequests.filter((r) => r.ministryId === ministryId));
+  },
+
+  async respondJoinRequest(ministryId, profileId, accept) {
+    await wait();
+    const i = db.joinRequests.findIndex((r) => r.ministryId === ministryId && r.profileId === profileId);
+    if (i < 0) throw new Error('Este pedido não existe mais.');
+    const [req] = db.joinRequests.splice(i, 1);
+    if (accept) {
+      db.profiles.push({ ...clone(db.profiles[0]), id: req.profileId, fullName: req.fullName, displayName: req.fullName, avatarUrl: null, title: null });
+      db.members.push({ ministryId, profileId: req.profileId, role: 'member', instruments: [] });
     }
-    return clone(ministry);
+  },
+
+  async setJoinRequiresApproval(ministryId, value) {
+    await wait();
+    (db.ministries.find((m) => m.id === ministryId) ?? notFound('Ministério')).joinRequiresApproval = value;
+  },
+
+  async rotateInviteCode(ministryId) {
+    await wait();
+    const m = db.ministries.find((x) => x.id === ministryId) ?? notFound('Ministério');
+    m.inviteCode = `${m.shortName.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+    return m.inviteCode;
   },
 
   async createMinistry(church, shortName) {
     await wait(400);
-    const ministry = { id: uid('min'), name: 'Ministério de Louvor', church, shortName, inviteCode: `${shortName.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)}-${Math.random().toString(36).slice(2, 5).toUpperCase()}` };
+    const ministry = { id: uid('min'), name: 'Ministério de Louvor', church, shortName, joinRequiresApproval: false, inviteCode: `${shortName.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)}-${Math.random().toString(36).slice(2, 5).toUpperCase()}` };
     db.ministries.push(ministry);
     db.members.push({ ministryId: ministry.id, profileId: mock.ME_ID, role: 'admin', instruments: [] });
     return clone(ministry);

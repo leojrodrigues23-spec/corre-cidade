@@ -51,6 +51,7 @@ const toMinistry = (r: Row): Ministry => ({
   church: r.church,
   shortName: r.short_name,
   inviteCode: r.invite_code,
+  joinRequiresApproval: !!r.join_requires_approval,
 });
 const toSong = (r: Row): Song => ({
   id: r.id,
@@ -221,9 +222,37 @@ export const supabaseBackend: Backend = {
   },
 
   async joinMinistry(code) {
-    const m = toMinistry(unwrap(await sb().rpc('join_ministry', { p_code: code })));
-    usePreferences.getState().setActiveMinistry(m.id);
-    return m;
+    const r = unwrap(await sb().rpc('join_ministry', { p_code: code.trim() })) as Row;
+    const result = { status: r.status, ministryId: r.ministry_id, church: r.church, name: r.name } as const;
+    if (result.status === 'joined') usePreferences.getState().setActiveMinistry(result.ministryId);
+    return result;
+  },
+
+  async myJoinRequests() {
+    const rows = unwrap(await sb().rpc('my_join_requests')) as Row[];
+    return rows.map((r) => ({ ministryId: r.ministry_id, church: r.church, name: r.name, createdAt: r.created_at }));
+  },
+
+  async cancelJoinRequest(ministryId) {
+    unwrap(await sb().from('join_requests').delete().eq('ministry_id', ministryId).eq('profile_id', myId()));
+  },
+
+  async listJoinRequests(ministryId) {
+    const rows = unwrap(await sb().rpc('list_join_requests', { p_ministry: ministryId })) as Row[];
+    return rows.map((r) => ({ profileId: r.profile_id, fullName: r.full_name, avatarUrl: r.avatar_url, createdAt: r.created_at }));
+  },
+
+  async respondJoinRequest(ministryId, profileId, accept) {
+    unwrap(await sb().rpc('respond_join_request', { p_ministry: ministryId, p_profile: profileId, p_accept: accept }));
+  },
+
+  async setJoinRequiresApproval(ministryId, value) {
+    unwrap(await sb().from('ministries').update({ join_requires_approval: value }).eq('id', ministryId).select('id').single(),
+      'Só administradores podem mudar essa opção.');
+  },
+
+  async rotateInviteCode(ministryId) {
+    return unwrap(await sb().rpc('rotate_invite_code', { p_ministry: ministryId })) as string;
   },
 
   async createMinistry(church, shortName) {

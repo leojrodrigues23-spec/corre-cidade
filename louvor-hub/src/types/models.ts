@@ -10,7 +10,15 @@ export type Ministry = {
   church: string; // "IB Nova Vida"
   shortName: string; // "Nova Vida"
   inviteCode: string;
+  /** Quem usa o convite precisa da aprovação de um líder. */
+  joinRequiresApproval: boolean;
 };
+
+/** Pedido de alguém para entrar no ministério (visto por líderes). */
+export type JoinRequest = { profileId: string; fullName: string; avatarUrl: string | null; createdAt: string };
+/** Meu pedido aguardando aprovação. */
+export type PendingJoin = { ministryId: string; church: string; name: string; createdAt: string };
+export type JoinResult = { status: 'joined' | 'pending'; ministryId: string; church: string; name: string };
 
 export type Profile = {
   id: string;
@@ -95,7 +103,7 @@ export type Message = {
   readBy: string[];
 };
 
-export type NotificationKind = 'new_rehearsal' | 'scheduled' | 'reminder' | 'chat';
+export type NotificationKind = 'new_rehearsal' | 'scheduled' | 'reminder' | 'chat' | 'join_request' | 'join_approved';
 
 export type AppNotification = {
   id: string;

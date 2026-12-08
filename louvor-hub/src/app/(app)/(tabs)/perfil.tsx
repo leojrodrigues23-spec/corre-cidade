@@ -4,7 +4,7 @@ import { Bell, BellRing, Church, Clock, Guitar, LogOut, MessageCircle, Moon, Mus
 import { useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 
-import { api, useMe } from '@/api';
+import { api, useJoinRequests, useMe } from '@/api';
 import { Avatar, HeroCard, IconButton, ListGroup, ListRow, Screen, SectionHeader, Sheet, Switch, Text } from '@/components/ui';
 import { askPermission, sendTestNotification } from '@/lib/notifications';
 import { REMINDER_OPTIONS, reminderLabel } from '@/lib/reminders';
@@ -17,6 +17,7 @@ export default function SettingsScreen() {
   const prefs = usePreferences();
   const [sheet, setSheet] = useState<'reminder' | 'notation' | 'about' | null>(null);
   const leader = canManage(me.role);
+  const joinRequests = useJoinRequests(me.ministry.id, leader);
 
   const toggleNotif = async (on: boolean, set: (v: boolean) => void) => {
     set(on);
@@ -137,7 +138,7 @@ export default function SettingsScreen() {
 
       <SectionHeader variant="overline" title="Ministério" style={{ marginTop: 20, marginBottom: 8, marginLeft: 4 }} />
       <ListGroup>
-        <ListRow icon={UserPlus} title="Convidar membros" onPress={() => router.push('/configuracoes/convidar')} />
+        <ListRow icon={UserPlus} title="Convidar membros" value={joinRequests.data?.length ? `${joinRequests.data.length} pedido${joinRequests.data.length > 1 ? 's' : ''}` : undefined} onPress={() => router.push('/configuracoes/convidar')} />
         <ListRow icon={ShieldCheck} accent="blue" title="Permissões da equipe" value={leader ? undefined : 'Somente líderes'} onPress={() => router.push('/configuracoes/permissoes')} />
       </ListGroup>
 
